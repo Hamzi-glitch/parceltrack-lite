@@ -1,5 +1,8 @@
 package com.parceltrack.delivery;
 
+import com.parceltrack.audit.AuditEvent;
+import com.parceltrack.audit.AuditLog;
+import com.parceltrack.audit.AuditService;
 import com.parceltrack.delivery.ParcelGateway.ParcelSummary;
 import com.parceltrack.user.Role;
 import com.parceltrack.user.User;
@@ -15,6 +18,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -46,25 +50,34 @@ public class DeliveryService {
     public record ProofFile(Path path, String contentType) {
     }
 
+    /** One audit event as the Admin dashboard shows it. target is a tracking number, or empty. */
+    public record ActivityEntry(LocalDateTime at, String userName, String event, String target) {
+    }
+
+    static final int RECENT_ACTIVITY = 20;
+
     private final ParcelGateway parcels;
     private final ParcelAssignmentRepository assignments;
     private final DeliveryHistoryRepository history;
     private final DeliveryProofRepository proofs;
     private final FileStorageService fileStorage;
     private final CurrentUsers currentUsers;
+    private final AuditService audit;
 
     public DeliveryService(ParcelGateway parcels,
                            ParcelAssignmentRepository assignments,
                            DeliveryHistoryRepository history,
                            DeliveryProofRepository proofs,
                            FileStorageService fileStorage,
-                           CurrentUsers currentUsers) {
+                           CurrentUsers currentUsers,
+                           AuditService audit) {
         this.parcels = parcels;
         this.assignments = assignments;
         this.history = history;
         this.proofs = proofs;
         this.fileStorage = fileStorage;
         this.currentUsers = currentUsers;
+        this.audit = audit;
     }
 
     // ---------------------------------------------------------------- Rider
@@ -115,6 +128,7 @@ public class DeliveryService {
 
         parcels.updateStatus(parcelId, next);
         history.save(new DeliveryHistory(parcelId, next, rider.getId(), cleanRemarks));
+        audit.record(rider.getId(), AuditEvent.DELIVERY_STATUS_CHANGED, AuditService.TARGET_PARCEL, parcelId);
 
         // IDs only: never log recipient names, phones or addresses.
         log.info("Parcel {} status {} -> {} by rider {}", parcelId, parcel.status(), next, rider.getId());
@@ -134,7 +148,15 @@ public class DeliveryService {
             throw new DeliveryRuleException("A proof-of-delivery photo has already been uploaded.");
         }
 
-        String storedFilename = fileStorage.storeProofPhoto(photo);
+        String storedFilename;
+        try {
+            storedFilename = fileStorage.storeProofPhoto(photo);
+        } catch (DeliveryRuleException e) {
+            // Wrong type, too large, not a real image...: worth recording as a possible attack.
+            audit.recordRejected(rider.getId(), AuditEvent.PROOF_UPLOAD_REJECTED, AuditService.TARGET_PARCEL,
+                    parcelId);
+            throw e;
+        }
         try {
             proofs.saveAndFlush(new DeliveryProof(parcelId, rider.getId(), storedFilename));
         } catch (DataIntegrityViolationException e) {
@@ -145,12 +167,13 @@ public class DeliveryService {
             fileStorage.deleteQuietly(storedFilename);
             throw e;
         }
+        audit.record(rider.getId(), AuditEvent.PROOF_UPLOADED, AuditService.TARGET_PARCEL, parcelId);
         log.info("Proof uploaded for parcel {} by rider {}", parcelId, rider.getId());
     }
 
     /** Admins may view any proof; Riders only proofs of parcels currently assigned to them. */
     @PreAuthorize("hasAnyRole('RIDER', 'ADMIN')")
-    @Transactional(readOnly = true)
+    @Transactional
     public ProofFile loadProof(Long parcelId, String email) {
         User user = currentUsers.require(email, Role.RIDER, Role.ADMIN);
         if (user.getRole() == Role.RIDER) {
@@ -158,6 +181,7 @@ public class DeliveryService {
         }
         DeliveryProof proof = proofs.findByParcelId(parcelId).orElseThrow(ParcelNotFoundException::new);
         Path path = fileStorage.resolveStored(proof.getStoredFilename());
+        audit.record(user.getId(), AuditEvent.PROOF_VIEWED, AuditService.TARGET_PARCEL, parcelId);
         return new ProofFile(path, fileStorage.contentTypeOf(proof.getStoredFilename()));
     }
 
@@ -171,6 +195,39 @@ public class DeliveryService {
         return parcels.countByStatus();
     }
 
+    /**
+     * The newest audit events from every module, with user names and tracking numbers filled in.
+     * Shows no recipient data.
+     */
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public List<ActivityEntry> recentActivity(String adminEmail) {
+        currentUsers.require(adminEmail, Role.ADMIN);
+        List<AuditLog> events = audit.recent(RECENT_ACTIVITY);
+        Map<Long, String> names = currentUsers.namesById(
+                events.stream().map(AuditLog::getUserId).filter(Objects::nonNull).distinct().toList());
+        Map<Long, String> trackingNumbers = parcels.findByIds(events.stream()
+                        .filter(e -> AuditService.TARGET_PARCEL.equals(e.getTargetType()))
+                        .map(AuditLog::getTargetId).filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(ParcelSummary::id, ParcelSummary::trackingNumber));
+        return events.stream().map(e -> new ActivityEntry(
+                e.getCreatedAt(),
+                e.getUserId() == null ? "Unknown user" : names.getOrDefault(e.getUserId(), "Unknown user"),
+                e.getEventType().getLabel(),
+                describeTarget(e, trackingNumbers))).toList();
+    }
+
+    private static String describeTarget(AuditLog event, Map<Long, String> trackingNumbers) {
+        if (event.getTargetId() == null) {
+            return "";
+        }
+        if (AuditService.TARGET_PARCEL.equals(event.getTargetType())) {
+            // A denied attempt may name a parcel id that does not exist.
+            return trackingNumbers.getOrDefault(event.getTargetId(), "Parcel #" + event.getTargetId());
+        }
+        return event.getTargetType() + " #" + event.getTargetId();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private ParcelSummary requireAssignedParcel(Long parcelId, User rider) {
@@ -181,6 +238,8 @@ public class DeliveryService {
                 .map(a -> a.getRiderId().equals(rider.getId()))
                 .orElse(false);
         if (!assignedToRider) {
+            // Possible IDOR attempt: record it, then answer exactly as for a missing parcel.
+            audit.recordRejected(rider.getId(), AuditEvent.PARCEL_ACCESS_DENIED, AuditService.TARGET_PARCEL, parcelId);
             throw new ParcelNotFoundException();
         }
         return parcels.findById(parcelId).orElseThrow(ParcelNotFoundException::new);
