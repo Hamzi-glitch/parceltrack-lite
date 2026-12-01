@@ -76,7 +76,7 @@ public class UserController {
 
     @PostMapping("/admin/riders")
     public String createRider(@Validated @ModelAttribute("rider") RiderRequest request,
-                              BindingResult bindingResult, Model model) {
+                              BindingResult bindingResult, Model model, Authentication authentication) {
         if (bindingResult.hasErrors()) {
             model.addAttribute("riders", userRepository.findAll().stream()
                     .filter(user -> user.getRole() == Role.RIDER)
@@ -84,7 +84,7 @@ public class UserController {
             return "admin/dashboard";
         }
         try {
-            userService.createRider(request.fullName, request.email, request.password);
+            userService.createRider(request.fullName, request.email, request.password, authentication.getName());
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             model.addAttribute("riders", userRepository.findAll().stream()

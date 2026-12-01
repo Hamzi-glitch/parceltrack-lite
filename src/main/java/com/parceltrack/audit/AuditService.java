@@ -29,6 +29,7 @@ import java.util.List;
 public class AuditService {
 
     public static final String TARGET_PARCEL = "PARCEL";
+    public static final String TARGET_USER = "USER";
     public static final int MAX_RECENT = 100;
 
     private static final Logger log = LoggerFactory.getLogger(AuditService.class);

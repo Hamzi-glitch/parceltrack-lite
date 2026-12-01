@@ -13,7 +13,15 @@ public enum AuditEvent {
     PROOF_UPLOADED("Proof-of-delivery photo uploaded"),
     PROOF_UPLOAD_REJECTED("Proof-of-delivery upload rejected"),
     PROOF_VIEWED("Proof-of-delivery photo viewed"),
-    PARCEL_ACCESS_DENIED("Access to a parcel not assigned to the user");
+    PARCEL_ACCESS_DENIED("Access to a parcel not assigned to the user"),
+
+    // ---- M1: authentication and user management
+    LOGIN_SUCCESS("Login succeeded"),
+    LOGIN_FAILED("Login failed"),
+    LOGOUT("User logged out"),
+    SELLER_REGISTERED("Seller account registered"),
+    RIDER_CREATED("Rider account created"),
+    PASSWORD_CHANGED("Password changed");
 
     private final String label;
 

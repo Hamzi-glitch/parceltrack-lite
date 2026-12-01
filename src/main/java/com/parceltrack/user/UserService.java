@@ -1,5 +1,7 @@
 package com.parceltrack.user;
 
+import com.parceltrack.audit.AuditEvent;
+import com.parceltrack.audit.AuditService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,10 +11,12 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditService auditService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Transactional
@@ -22,17 +26,31 @@ public class UserService {
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new IllegalArgumentException("An account with this email already exists.");
         }
-        return createUser(fullName, normalizedEmail, password, Role.SELLER, false);
+        User seller = createUser(fullName, normalizedEmail, password, Role.SELLER, false);
+        auditService.record(seller.getId(), AuditEvent.SELLER_REGISTERED,
+                AuditService.TARGET_USER, seller.getId());
+        return seller;
     }
 
     @Transactional
     public User createRider(String fullName, String email, String password) {
+        return createRider(fullName, email, password, null);
+    }
+
+    @Transactional
+    public User createRider(String fullName, String email, String password, String createdByEmail) {
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new IllegalArgumentException("An account with this email already exists.");
         }
-        return createUser(fullName, normalizedEmail, password, Role.RIDER, true);
+        User rider = createUser(fullName, normalizedEmail, password, Role.RIDER, true);
+        if (createdByEmail != null) {
+            User actor = getByEmail(createdByEmail);
+            auditService.record(actor.getId(), AuditEvent.RIDER_CREATED,
+                    AuditService.TARGET_USER, rider.getId());
+        }
+        return rider;
     }
 
     @Transactional
@@ -44,6 +62,8 @@ public class UserService {
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         user.setMustChangePassword(false);
+        auditService.record(user.getId(), AuditEvent.PASSWORD_CHANGED,
+                AuditService.TARGET_USER, user.getId());
     }
 
     @Transactional
