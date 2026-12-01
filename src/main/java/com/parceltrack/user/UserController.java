@@ -102,9 +102,9 @@ public class UserController {
 
     @PostMapping("/change-password")
     public String changePassword(Authentication authentication,
-                                 @RequestParam("currentPassword") String currentPassword,
-                                 @RequestParam("newPassword") String newPassword,
-                                 @RequestParam("confirmPassword") String confirmPassword,
+                                 @RequestParam("currentPassword") @Size(max = 100) String currentPassword,
+                                 @RequestParam("newPassword") @Size(min = 10, max = 100) String newPassword,
+                                 @RequestParam("confirmPassword") @Size(min = 10, max = 100) String confirmPassword,
                                  Model model) {
         if (!newPassword.equals(confirmPassword)) {
             model.addAttribute("error", "New password and confirmation do not match.");
@@ -125,9 +125,11 @@ public class UserController {
         private String fullName = "";
         @NotBlank
         @Email
+        @Size(max = 254)
         private String email = "";
-        @Size(min = 10)
+        @Size(min = 10, max = 100)
         private String password = "";
+        @Size(min = 10, max = 100)
         private String confirmPassword = "";
 
         public String getFullName() { return fullName; }
@@ -146,8 +148,9 @@ public class UserController {
         private String fullName = "";
         @NotBlank
         @Email
+        @Size(max = 254)
         private String email = "";
-        @Size(min = 10)
+        @Size(min = 10, max = 100)
         private String password = "";
 
         public String getFullName() { return fullName; }

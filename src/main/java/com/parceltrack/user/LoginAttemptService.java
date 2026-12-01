@@ -50,6 +50,7 @@ public class LoginAttemptService {
             user.setFailedLoginAttempts(0);
             user.setLockedUntil(null);
             userRepository.save(user);
+            auditService.record(user.getId(), AuditEvent.LOGIN_SUCCESS, null, null);
         });
     }
 

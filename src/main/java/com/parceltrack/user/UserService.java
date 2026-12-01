@@ -79,8 +79,17 @@ public class UserService {
     }
 
     private void validatePassword(String password) {
-        if (password == null || password.length() < 10) {
-            throw new IllegalArgumentException("Password must be at least 10 characters.");
+        if (password == null || password.length() < 10 || password.length() > 100) {
+            throw new IllegalArgumentException("Password must be 10 to 100 characters.");
+        }
+        boolean hasUppercase = password.chars().anyMatch(Character::isUpperCase);
+        boolean hasLowercase = password.chars().anyMatch(Character::isLowerCase);
+        boolean hasDigit = password.chars().anyMatch(Character::isDigit);
+        boolean hasSpecial = password.chars().anyMatch(character ->
+                "!@#$%^&*()-_=+[]{};:'\",.<>/?\\|`~".indexOf(character) >= 0);
+        if (!hasUppercase || !hasLowercase || !hasDigit || !hasSpecial) {
+            throw new IllegalArgumentException(
+                    "Password must include uppercase, lowercase, a digit, and a special character.");
         }
     }
 }

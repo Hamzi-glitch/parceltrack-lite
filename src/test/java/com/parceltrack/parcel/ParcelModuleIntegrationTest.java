@@ -63,7 +63,7 @@ class ParcelModuleIntegrationTest {
         jdbc.update("delete from parcel_assignments");
         jdbc.update("delete from parcels");
         if (!users.existsByEmailIgnoreCase(SELLER2)) {
-            userService.registerSeller("Second Seller", SELLER2, "Seller2Pass12345");
+            userService.registerSeller("Second Seller", SELLER2, "Seller2Pass12345!");
         }
         sellerId = users.findByEmailIgnoreCase(SELLER).map(User::getId).orElseThrow();
         seller2Id = users.findByEmailIgnoreCase(SELLER2).map(User::getId).orElseThrow();

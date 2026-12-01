@@ -6,6 +6,7 @@ package com.parceltrack.audit;
  */
 public enum AuditEvent {
 
+    LOGIN_SUCCESS("Login successful"),
     LOGIN_FAILED("Login failed"),
     ACCOUNT_LOCKED("Account temporarily locked"),
 
