@@ -1,17 +1,6 @@
--- Test-only stand-in for M2's parcels table (H2), using the column names from the master plan.
+-- Synthetic test parcels for M3. The parcels table itself comes from M2's Parcel entity.
 -- Synthetic data only.
-CREATE TABLE IF NOT EXISTS parcels (
-    id                BIGINT       NOT NULL PRIMARY KEY,
-    seller_id         BIGINT       NOT NULL,
-    tracking_number   VARCHAR(40)  NOT NULL UNIQUE,
-    recipient_name    VARCHAR(100) NOT NULL,
-    recipient_phone   VARCHAR(20)  NOT NULL,
-    recipient_address VARCHAR(255) NOT NULL,
-    weight            DECIMAL(8, 2) NOT NULL,
-    current_status    VARCHAR(30)  NOT NULL,
-    created_at        TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
+DELETE FROM audit_logs;
 DELETE FROM delivery_proofs;
 DELETE FROM delivery_history;
 DELETE FROM parcel_assignments;
