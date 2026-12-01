@@ -30,6 +30,8 @@ You need **JDK 17 or newer** and **MySQL 8**. You do not need to install Maven: 
 
 2. Copy `application-local.properties.example` to `application-local.properties` in the project root and put your password in it. That file is git-ignored. **Never commit passwords.**
 
+   Demo accounts are disabled by default. To use them only on your local machine, set `app.seed-demo-users=true` in `application-local.properties`. Do not enable demo accounts in deployed environments.
+
 3. Run the app:
 
    ```bash
