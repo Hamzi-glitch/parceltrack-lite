@@ -28,25 +28,6 @@
         </div>
     </section>
 
-    <!-- M3: newest audit events from every module (audit_logs). No recipient data is shown. -->
-    <section th:if="${recentActivity != null}" class="mb-4">
-        <h2 class="h5">Recent activity</h2>
-        <p th:if="${#lists.isEmpty(recentActivity)}" class="text-muted">No activity recorded yet.</p>
-        <div th:unless="${#lists.isEmpty(recentActivity)}" class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead><tr><th>When</th><th>User</th><th>Event</th><th>Parcel</th></tr></thead>
-                <tbody>
-                <tr th:each="entry : ${recentActivity}">
-                    <td class="text-nowrap" th:text="${#temporals.format(entry.at, 'dd MMM yyyy HH:mm')}"></td>
-                    <td th:text="${entry.userName}"></td>
-                    <td th:text="${entry.event}"></td>
-                    <td th:text="${entry.target}"></td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
     <div class="card mb-4">
         <div class="card-body">
             <h2 class="h5">Create Rider account</h2>

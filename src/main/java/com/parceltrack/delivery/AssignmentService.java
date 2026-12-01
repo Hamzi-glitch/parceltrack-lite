@@ -1,7 +1,5 @@
 package com.parceltrack.delivery;
 
-import com.parceltrack.audit.AuditEvent;
-import com.parceltrack.audit.AuditService;
 import com.parceltrack.delivery.ParcelGateway.ParcelSummary;
 import com.parceltrack.user.Role;
 import com.parceltrack.user.User;
@@ -40,20 +38,17 @@ public class AssignmentService {
     private final DeliveryHistoryRepository history;
     private final UserRepository userRepository;
     private final CurrentUsers currentUsers;
-    private final AuditService audit;
 
     public AssignmentService(ParcelGateway parcels,
                              ParcelAssignmentRepository assignments,
                              DeliveryHistoryRepository history,
                              UserRepository userRepository,
-                             CurrentUsers currentUsers,
-                             AuditService audit) {
+                             CurrentUsers currentUsers) {
         this.parcels = parcels;
         this.assignments = assignments;
         this.history = history;
         this.userRepository = userRepository;
         this.currentUsers = currentUsers;
-        this.audit = audit;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -118,8 +113,6 @@ public class AssignmentService {
         parcels.updateStatus(parcelId, DeliveryStatus.ASSIGNED);
         history.save(new DeliveryHistory(parcelId, DeliveryStatus.ASSIGNED, admin.getId(),
                 current.isPresent() ? "Reassigned to another Rider" : "Assigned to a Rider"));
-        audit.record(admin.getId(), current.isPresent() ? AuditEvent.PARCEL_REASSIGNED : AuditEvent.PARCEL_ASSIGNED,
-                AuditService.TARGET_PARCEL, parcelId);
 
         log.info("Parcel {} assigned to rider {} by admin {}", parcelId, rider.getId(), admin.getId());
     }

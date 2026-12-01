@@ -7,8 +7,7 @@ import java.util.Optional;
 
 /**
  * Everything M3 needs from M2's parcels. M3 code only talks to parcels through this
- * interface ({@link JpaParcelGateway} implements it on M2's Parcel entity), so a change on
- * M2's side only has to be handled in one place.
+ * interface, so when M2's Parcel entity lands, only the implementation has to change.
  */
 public interface ParcelGateway {
 

@@ -17,7 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Map;
 
-/** Admin dashboard (parcel counts, recent activity) and parcel assignment. Admin-only via SecurityConfig and the services. */
+/** Admin dashboard (parcel counts) and parcel assignment. Admin-only via SecurityConfig and the services. */
 @Controller
 @RequestMapping("/admin")
 public class AdminDashboardController {
@@ -39,7 +39,6 @@ public class AdminDashboardController {
         Map<DeliveryStatus, Long> counts = deliveryService.statusCounts(auth.getName());
         model.addAttribute("statusCounts", counts);
         model.addAttribute("totalParcels", counts.values().stream().mapToLong(Long::longValue).sum());
-        model.addAttribute("recentActivity", deliveryService.recentActivity(auth.getName()));
         // M1's "Create Rider" section of the same page.
         model.addAttribute("riders", userRepository.findAll().stream()
                 .filter(user -> user.getRole() == Role.RIDER)

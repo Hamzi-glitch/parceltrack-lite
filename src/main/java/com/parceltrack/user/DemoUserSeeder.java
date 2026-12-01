@@ -23,9 +23,9 @@ public class DemoUserSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        seed("Admin User", "admin@parceltrack.local", "Admin12345!", Role.ADMIN, true);
-        seed("Rider User", "rider@parceltrack.local", "Rider12345!", Role.RIDER, true);
-        seed("Seller User", "seller@parceltrack.local", "Seller12345!", Role.SELLER, true);
+        seed("Admin User", "admin@parceltrack.local", "Admin12345!", Role.ADMIN, false);
+        seed("Rider User", "rider@parceltrack.local", "Rider12345!", Role.RIDER, false);
+        seed("Seller User", "seller@parceltrack.local", "Seller12345!", Role.SELLER, false);
     }
 
     private void seed(String fullName, String email, String password, Role role,
@@ -34,13 +34,9 @@ public class DemoUserSeeder implements ApplicationRunner {
             return;
         }
         if (role == Role.SELLER) {
-            User user = userService.registerSeller(fullName, email, password);
-            user.setMustChangePassword(mustChangePassword);
-            userRepository.save(user);
+            userService.registerSeller(fullName, email, password);
         } else if (role == Role.RIDER) {
-            User user = userService.createRider(fullName, email, password);
-            user.setMustChangePassword(mustChangePassword);
-            userRepository.save(user);
+            userService.createRider(fullName, email, password);
         } else {
             User user = new User();
             user.setFullName(fullName);
