@@ -16,6 +16,15 @@ import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private final LoginAuthenticationFailureHandler loginFailureHandler;
+    private final LoginAuthenticationSuccessHandler loginSuccessHandler;
+
+    public SecurityConfig(LoginAuthenticationFailureHandler loginFailureHandler,
+                          LoginAuthenticationSuccessHandler loginSuccessHandler) {
+        this.loginFailureHandler = loginFailureHandler;
+        this.loginSuccessHandler = loginSuccessHandler;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -31,7 +40,8 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/dashboard", true)
+                .successHandler(loginSuccessHandler)
+                .failureHandler(loginFailureHandler)
                 .permitAll())
             .logout(logout -> logout
                 .logoutUrl("/logout")
