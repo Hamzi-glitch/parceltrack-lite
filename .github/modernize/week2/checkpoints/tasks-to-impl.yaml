@@ -1,0 +1,126 @@
+metadata:
+  generated: "2026-12-01"
+  source_tasks: "Week 2 screenshot"
+  last_updated: "2026-12-01"
+summary:
+  total_tasks: 5
+  completed_tasks: 5
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+tasks:
+  - task_id: "W2-LOGIN-LOCKOUT"
+    description: "Add login rate limiting or account lockout after repeated failures"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+          changes:
+            - line_start: 1
+              line_end: 59
+              change_type: "modified"
+              description: "Tracks failures, locks accounts, resets on success, and writes audit events"
+    verification:
+      build_passed: true
+      test_results:
+        command: "./mvnw test"
+        passed: 138
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Repeated incorrect passwords trigger a 15-minute lock after 5 failures"
+  - task_id: "W2-LOGIN-AUDIT"
+    description: "Log successful and failed logins without passwords"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/main/java/com/parceltrack/audit/AuditEvent.java"
+          changes:
+            - line_start: 1
+              line_end: 30
+              change_type: "modified"
+              description: "Added LOGIN_SUCCESS event"
+        - file: "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+          changes:
+            - line_start: 49
+              line_end: 59
+              change_type: "modified"
+              description: "Writes LOGIN_SUCCESS when authentication succeeds"
+    verification:
+      build_passed: true
+      test_results:
+        command: "./mvnw test"
+        passed: 138
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Audit rows contain IDs and event types only"
+  - task_id: "W2-ROLE-RULES"
+    description: "Add M2 and M3 role routes and verify role page access"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/main/java/com/parceltrack/config/SecurityConfig.java"
+          changes:
+            - line_start: 20
+              line_end: 43
+              change_type: "modified"
+              description: "Confines seller, rider, and admin pages to their roles"
+    verification:
+      build_passed: true
+      test_results:
+        command: "./mvnw test"
+        passed: 138
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Cross-role requests are denied"
+  - task_id: "W2-SECURITY-TESTS"
+    description: "Run Week 2 security tests and save evidence"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "src/test/java/com/parceltrack/user/UserAuditIntegrationTest.java"
+          changes:
+            - line_start: 1
+              line_end: 160
+              change_type: "created"
+              description: "Added targeted login and authorization security tests"
+        - file: "docs/week2-security-evidence.md"
+          changes:
+            - line_start: 1
+              line_end: 50
+              change_type: "created"
+              description: "Recorded security test inputs, expectations, and results"
+    verification:
+      build_passed: true
+      test_results:
+        command: "./mvnw test"
+        passed: 138
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "SQL injection, weak passwords, overlong input, XSS, logout, and role denial covered"
+pending_tasks: []
+untracked_changes: []
+traceability_chain:
+  - chain_id: "TRACE-W2"
+    requirement: "Week 2 integration, security and testing"
+    plan_phase: "Week 2"
+    plan_item: "Days 1-5"
+    tasks:
+      - "W2-LOGIN-LOCKOUT"
+      - "W2-LOGIN-AUDIT"
+      - "W2-ROLE-RULES"
+      - "W2-SECURITY-TESTS"
+    files:
+      - "src/main/java/com/parceltrack/config/SecurityConfig.java"
+      - "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+      - "src/main/java/com/parceltrack/user/UserService.java"
+      - "src/test/java/com/parceltrack/user/UserAuditIntegrationTest.java"
+    status: "complete"
+validation:
+  passed: true
+  errors: []
+  warnings: []
+  blocking_issues: []

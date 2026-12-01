@@ -1,0 +1,86 @@
+batch_id: "WEEK2-M1-SECURITY"
+completed_tasks:
+  - "W2-LOGIN-LOCKOUT"
+  - "W2-LOGIN-AUDIT"
+  - "W2-PASSWORD-POLICY"
+  - "W2-ROLE-RULES"
+  - "W2-SECURITY-TESTS"
+blocked_tasks: []
+files_changed:
+  W2-LOGIN-LOCKOUT:
+    - file: "src/main/java/com/parceltrack/user/ParcelTrackUserDetailsService.java"
+      change_type: "modified"
+      description: "Verified account lock state is enforced during authentication"
+  W2-LOGIN-AUDIT:
+    - file: "src/main/java/com/parceltrack/audit/AuditEvent.java"
+      change_type: "modified"
+      description: "Added LOGIN_SUCCESS audit event"
+    - file: "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+      change_type: "modified"
+      description: "Audited successful logins and retained failed-login auditing"
+  W2-PASSWORD-POLICY:
+    - file: "src/main/java/com/parceltrack/user/UserService.java"
+      change_type: "modified"
+      description: "Enforced length and mixed-character password requirements"
+    - file: "src/main/java/com/parceltrack/user/UserController.java"
+      change_type: "modified"
+      description: "Added request field length limits"
+  W2-ROLE-RULES:
+    - file: "src/main/java/com/parceltrack/config/SecurityConfig.java"
+      change_type: "modified"
+      description: "Verified Seller, Rider, and Admin route restrictions"
+  W2-SECURITY-TESTS:
+    - file: "src/test/java/com/parceltrack/user/UserAuditIntegrationTest.java"
+      change_type: "created"
+      description: "Added lockout, audit, role, SQL-injection, logout, XSS, weak-password, and overlong-input tests"
+upstream_artifacts_consumed: {}
+evidence_mapping:
+  W2-LOGIN-AUDIT:
+    - upstream: "Week 2 screenshot: log successful and failed logins"
+      output: "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+      evidence: "UserAuditIntegrationTest#successfulLoginIsAuditedWithoutPassword"
+  W2-LOGIN-LOCKOUT:
+    - upstream: "Week 2 screenshot: repeated incorrect passwords trigger lockout"
+      output: "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+      evidence: "UserAuditIntegrationTest#repeatedFailuresLockAccountAndAuditSuccessAndFailure"
+  W2-SECURITY-TESTS:
+    - upstream: "Week 2 screenshot: SQL injection, weak password, overlong input, XSS, logout, role denial"
+      output: "src/test/java/com/parceltrack/user/UserAuditIntegrationTest.java"
+      evidence: "138 tests pass; 0 failures"
+traceability:
+  - requirement: "W2-LOGIN-RATE-LIMIT"
+    plan_item: "Days 1-2"
+    task: "W2-LOGIN-LOCKOUT"
+    files:
+      - "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+      - "src/main/java/com/parceltrack/user/ParcelTrackUserDetailsService.java"
+    status: "completed"
+  - requirement: "W2-AUDIT-LOGIN"
+    plan_item: "Days 1-2"
+    task: "W2-LOGIN-AUDIT"
+    files:
+      - "src/main/java/com/parceltrack/audit/AuditEvent.java"
+      - "src/main/java/com/parceltrack/user/LoginAttemptService.java"
+    status: "completed"
+  - requirement: "W2-ROLE-RULES"
+    plan_item: "Days 1-2"
+    task: "W2-ROLE-RULES"
+    files:
+      - "src/main/java/com/parceltrack/config/SecurityConfig.java"
+    status: "completed"
+  - requirement: "W2-SECURITY-TESTS"
+    plan_item: "Days 3-5"
+    task: "W2-SECURITY-TESTS"
+    files:
+      - "src/test/java/com/parceltrack/user/UserAuditIntegrationTest.java"
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings: []
+test_results:
+  WEEK2-M1-SECURITY:
+    command: "./mvnw test"
+    passed: 138
+    failed: 0
+    skipped: 0
+    failures: []

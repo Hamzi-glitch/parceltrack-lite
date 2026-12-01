@@ -1,0 +1,159 @@
+package com.parceltrack.user;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserAuditIntegrationTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired UserRepository users;
+    @Autowired UserService userService;
+    @Autowired JdbcTemplate jdbc;
+
+    private static final String ADMIN = "admin@parceltrack.local";
+
+    @BeforeEach
+    void resetLockoutRows() {
+        jdbc.update("delete from audit_logs");
+    }
+
+    @Test
+    void weakPasswordIsRejected() {
+        assertThat(org.assertj.core.api.Assertions.catchThrowable(
+                () -> userService.registerSeller("Weak", "weak@parceltrack.local", "password123")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("uppercase");
+
+        assertThat(users.existsByEmailIgnoreCase("weak@parceltrack.local")).isFalse();
+    }
+
+    @Test
+    void repeatedFailuresLockAccountAndAuditSuccessAndFailure() throws Exception {
+        String email = "locked@parceltrack.local";
+        userService.registerSeller("Locked", email, "Locked12345!");
+
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(post("/login").param("username", email)
+                            .param("password", "Wrong12345!")
+                            .with(csrf()))
+                    .andExpect(redirectedUrl("/login?error"));
+        }
+
+        User locked = users.findByEmailIgnoreCase(email).orElseThrow();
+        assertThat(locked.getFailedLoginAttempts()).isEqualTo(5);
+        assertThat(locked.isLockedAt(java.time.LocalDateTime.now())).isTrue();
+
+        mvc.perform(post("/login").param("username", email)
+                        .param("password", "Locked12345!")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/login?error"));
+
+        Integer failed = jdbc.queryForObject(
+                "select count(*) from audit_logs where event_type = 'LOGIN_FAILED'", Integer.class);
+        Integer lockedEvents = jdbc.queryForObject(
+                "select count(*) from audit_logs where event_type = 'ACCOUNT_LOCKED'", Integer.class);
+        assertThat(failed).isEqualTo(6);
+        assertThat(lockedEvents).isEqualTo(1);
+    }
+
+    @Test
+    void successfulLoginIsAuditedWithoutPassword() throws Exception {
+        String email = "success@parceltrack.local";
+        userService.registerSeller("Success", email, "Success12345!");
+
+        mvc.perform(post("/login").param("username", email)
+                        .param("password", "Success12345!")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/dashboard"));
+
+        Integer success = jdbc.queryForObject(
+                "select count(*) from audit_logs where event_type = 'LOGIN_SUCCESS'", Integer.class);
+        assertThat(success).isEqualTo(1);
+    }
+
+    @Test
+    void sqlInjectionUsernameIsRejectedAsNormalLoginFailure() throws Exception {
+        mvc.perform(post("/login")
+                        .param("username", "' OR '1'='1")
+                        .param("password", "anything")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    void wrongRoleCannotOpenProtectedPages() throws Exception {
+        mvc.perform(get("/admin/dashboard").with(user("seller@parceltrack.local").roles("SELLER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/rider/parcels").with(user("seller@parceltrack.local").roles("SELLER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/seller/parcels").with(user("rider@parceltrack.local").roles("RIDER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void overlongRegistrationInputIsRejected() throws Exception {
+        mvc.perform(post("/register")
+                        .param("fullName", "A".repeat(101))
+                        .param("email", "person@parceltrack.local")
+                        .param("password", "Valid12345!")
+                        .param("confirmPassword", "Valid12345!")
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view().name("auth/register"));
+    }
+
+    @Test
+    void logoutInvalidatesTheOldSession() throws Exception {
+        MockHttpSession session = (MockHttpSession) mvc.perform(
+                        post("/login").param("username", "seller@parceltrack.local")
+                                .param("password", "Seller12345!")
+                                .with(csrf()))
+                .andExpect(redirectedUrl("/dashboard"))
+                .andReturn()
+                .getRequest()
+                .getSession();
+
+        mvc.perform(post("/logout").with(csrf()).session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?logout"));
+
+        mvc.perform(get("/seller/parcels").session(session))
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void riderCreationEscapesScriptInputAsText() throws Exception {
+        mvc.perform(post("/admin/riders")
+                        .param("fullName", "<script>alert('xss')</script>")
+                        .param("email", "script@parceltrack.local")
+                        .param("password", "Script12345!")
+                        .with(user(ADMIN).roles("ADMIN"))
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/admin/dashboard?created"));
+
+        mvc.perform(get("/admin/dashboard")
+                        .with(user(ADMIN).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().string(org.hamcrest.Matchers.containsString("&lt;script&gt;")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers
+                                .containsString("<script>alert"))));
+    }
+}

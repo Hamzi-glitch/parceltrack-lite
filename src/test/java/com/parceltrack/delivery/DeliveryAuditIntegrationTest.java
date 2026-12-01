@@ -60,7 +60,7 @@ class DeliveryAuditIntegrationTest {
     @BeforeEach
     void setUp() {
         if (!users.existsByEmailIgnoreCase(RIDER2)) {
-            userService.createRider("Second Rider", RIDER2, "Rider2Pass12345");
+            userService.createRider("Second Rider", RIDER2, "Rider2Pass12345!");
         }
         adminId = users.findByEmailIgnoreCase(ADMIN).map(User::getId).orElseThrow();
         riderId = users.findByEmailIgnoreCase(RIDER).map(User::getId).orElseThrow();
