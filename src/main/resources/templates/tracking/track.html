@@ -25,6 +25,11 @@
                 We could not find a parcel for that tracking number. Please check it and try again.
             </div>
 
+            <!-- Rate limit reached. Generic: it does not say whether the number exists. -->
+            <div th:if="${rateLimited}" class="alert alert-danger">
+                Too many tracking lookups. Please wait a minute and try again.
+            </div>
+
             <!-- Only the tracking number and status history are shown. No recipient details, ever. -->
             <div th:if="${view}">
                 <h2 class="h5">

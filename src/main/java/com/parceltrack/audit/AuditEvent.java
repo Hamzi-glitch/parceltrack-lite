@@ -13,7 +13,10 @@ public enum AuditEvent {
     PROOF_UPLOADED("Proof-of-delivery photo uploaded"),
     PROOF_UPLOAD_REJECTED("Proof-of-delivery upload rejected"),
     PROOF_VIEWED("Proof-of-delivery photo viewed"),
-    PARCEL_ACCESS_DENIED("Access to a parcel not assigned to the user");
+    PARCEL_ACCESS_DENIED("Access to a parcel not assigned to the user"),
+
+    // ---- M2: parcel registration and public tracking
+    TRACKING_RATE_LIMITED("Public tracking lookups rate limited");
 
     private final String label;
 
