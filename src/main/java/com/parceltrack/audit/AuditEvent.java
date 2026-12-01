@@ -6,6 +6,9 @@ package com.parceltrack.audit;
  */
 public enum AuditEvent {
 
+    LOGIN_FAILED("Login failed"),
+    ACCOUNT_LOCKED("Account temporarily locked"),
+
     // ---- M3: delivery update and admin dashboard
     PARCEL_ASSIGNED("Parcel assigned to a Rider"),
     PARCEL_REASSIGNED("Parcel reassigned to another Rider"),
