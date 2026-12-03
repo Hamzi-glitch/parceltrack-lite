@@ -1,0 +1,183 @@
+[
+  {
+    "id": "M3-01",
+    "title": "IDOR: Rider opens another Rider's parcel",
+    "input": "rider2 GET /rider/parcels/1",
+    "expected": "404, no parcel data",
+    "actual": "HTTP 404; recipient shown: False",
+    "result": "PASS",
+    "screenshots": [
+      "M3-01-idor-view-actual.png"
+    ]
+  },
+  {
+    "id": "M3-02",
+    "title": "IDOR: Rider updates another Rider's parcel",
+    "input": "rider2 forged POST /rider/parcels/1/status",
+    "expected": "404; status unchanged",
+    "actual": "HTTP 404; DB status=ASSIGNED, history rows=2",
+    "result": "PASS",
+    "screenshots": [
+      "M3-02-idor-update-input.png",
+      "M3-02-idor-update-actual.png",
+      "M3-02-idor-update-after.png"
+    ]
+  },
+  {
+    "id": "M3-03",
+    "title": "Previous Rider loses access after reassignment",
+    "input": "Rider User GET /rider/parcels/3",
+    "expected": "404",
+    "actual": "HTTP 404",
+    "result": "PASS",
+    "screenshots": [
+      "M3-03-reassign-before.png",
+      "M3-03-reassign-input.png",
+      "M3-03-reassign-actual.png"
+    ]
+  },
+  {
+    "id": "M3-04",
+    "title": "Status value tampering",
+    "input": "status=DELIVERED (skips a step) and status=HACKED",
+    "expected": "Both rejected",
+    "actual": "Both showed an error",
+    "result": "PASS",
+    "screenshots": [
+      "M3-04a-tamper-delivered-input.png",
+      "M3-04a-tamper-delivered-actual.png",
+      "M3-04b-tamper-hacked-input.png",
+      "M3-04b-tamper-hacked-actual.png"
+    ]
+  },
+  {
+    "id": "M3-05",
+    "title": "Failed delivery without a reason",
+    "input": "status=FAILED, remarks empty",
+    "expected": "Rejected",
+    "actual": "Please give a reason when a delivery fails.",
+    "result": "PASS",
+    "screenshots": [
+      "M3-05-failed-no-reason-input.png",
+      "M3-05-failed-no-reason-actual.png"
+    ]
+  },
+  {
+    "id": "M3-06",
+    "title": "SQL injection through the parcel id",
+    "input": "1%20OR%201=1 and 1'--",
+    "expected": "400, no DB error",
+    "actual": "Both 400, nothing leaked",
+    "result": "PASS",
+    "screenshots": [
+      "M3-06a-sqli-actual.png",
+      "M3-06b-sqli-actual.png"
+    ]
+  },
+  {
+    "id": "M3-07",
+    "title": "Request without CSRF token",
+    "input": "status form with _csrf removed",
+    "expected": "403; unchanged",
+    "actual": "HTTP 403; DB status=OUT_FOR_DELIVERY, history rows=3",
+    "result": "PASS",
+    "screenshots": [
+      "M3-07-csrf-input.png",
+      "M3-07-csrf-actual.png"
+    ]
+  },
+  {
+    "id": "M3-08",
+    "title": "Malicious / invalid uploads",
+    "input": "shell.php, shell.php.jpg, renamed.png (a Windows .exe), corrupted.png (truncated PNG), big.png (3 MB)",
+    "expected": "All rejected; nothing stored",
+    "actual": "All rejected: True; files in uploads/ before=0 after=0",
+    "result": "PASS",
+    "screenshots": [
+      "M3-08a-upload-shell-php-input.png",
+      "M3-08a-upload-shell-php-actual.png",
+      "M3-08b-upload-shell-php-jpg-input.png",
+      "M3-08b-upload-shell-php-jpg-actual.png",
+      "M3-08c-upload-renamed-png-input.png",
+      "M3-08c-upload-renamed-png-actual.png",
+      "M3-08d-upload-corrupted-png-input.png",
+      "M3-08d-upload-corrupted-png-actual.png",
+      "M3-08e-upload-big-png-input.png",
+      "M3-08e-upload-big-png-actual.png"
+    ]
+  },
+  {
+    "id": "M3-13",
+    "title": "File-storage failure during proof upload",
+    "input": "genuine PNG uploaded while uploads/ is unwritable",
+    "expected": "Generic error; no file and no proof record saved",
+    "actual": "The photo could not be saved. Please try again later.; technical details shown: False; proof rows=0; files before=0 after=0",
+    "result": "PASS",
+    "screenshots": [
+      "M3-13-storage-fail-input.png",
+      "M3-13-storage-fail-actual.png"
+    ]
+  },
+  {
+    "id": "M3-08",
+    "title": "Control: genuine PNG accepted",
+    "input": "400x300 PNG",
+    "expected": "Accepted, stored under a random name",
+    "actual": "Proof-of-delivery photo uploaded.; stored as ['2bc60e0a-e549-4b86-9b88-406e1040311a.png']; admin view HTTP 200",
+    "result": "PASS",
+    "screenshots": [
+      "M3-08f-upload-real-png-actual.png",
+      "M3-08g-admin-views-proof.png"
+    ]
+  },
+  {
+    "id": "M3-09",
+    "title": "Stored XSS in recipient data",
+    "input": "script/img payloads in name/address",
+    "expected": "Escaped text, no alert",
+    "actual": "dialogs=0; escaped in HTML=True",
+    "result": "PASS",
+    "screenshots": [
+      "M3-00-setup-seller-parcel-B.png",
+      "M3-09-xss-actual.png"
+    ]
+  },
+  {
+    "id": "M3-10",
+    "title": "Admin pages are Admin-only",
+    "input": "rider and seller open /admin/dashboard and /admin/parcels",
+    "expected": "403 for all four",
+    "actual": "All 403",
+    "result": "PASS",
+    "screenshots": [
+      "M3-10-rider-admin-dashboard.png",
+      "M3-10-rider-admin-parcels.png",
+      "M3-10-seller-admin-dashboard.png",
+      "M3-10-seller-admin-parcels.png"
+    ]
+  },
+  {
+    "id": "M3-11",
+    "title": "Database failure during a status update",
+    "input": "submit while MySQL stopped",
+    "expected": "Generic error, nothing saved",
+    "actual": "HTTP 500; technical details shown: False; after restart DB status=ASSIGNED, history rows=2",
+    "result": "PASS",
+    "screenshots": [
+      "M3-11-dbfail-input.png",
+      "M3-11-dbfail-actual.png",
+      "M3-11-dbfail-after.png"
+    ]
+  },
+  {
+    "id": "M3-12",
+    "title": "Audit trail",
+    "input": "Admin dashboard Recent activity",
+    "expected": "All event types present",
+    "actual": "All present",
+    "result": "PASS",
+    "screenshots": [
+      "M3-12-audit-trail-actual.png"
+    ]
+  }
+]
