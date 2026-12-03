@@ -1,6 +1,7 @@
 package com.parceltrack.user;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,8 @@ public class UserService {
     }
 
     @Transactional
-    public User createRider(String fullName, String email, String password) {
+    public User createRider(String createdByEmail, String fullName, String email, String password) {
+        requireAdmin(createdByEmail);
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
@@ -75,6 +77,17 @@ public class UserService {
             return userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {
             throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS, exception);
+        }
+    }
+
+    private void requireAdmin(String email) {
+        if (email == null || email.isBlank()) {
+            throw new AccessDeniedException("Not authenticated");
+        }
+        User actor = userRepository.findByEmailIgnoreCase(email.trim())
+                .orElseThrow(() -> new AccessDeniedException("Unknown user"));
+        if (!actor.isEnabled() || actor.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Role not permitted");
         }
     }
 
