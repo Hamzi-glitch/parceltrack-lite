@@ -111,7 +111,7 @@ class UserAuditIntegrationTest {
     void temporaryRiderMustChangePasswordBeforeAccessingOtherPages() throws Exception {
         String email = "temporary-" + UUID.randomUUID() + "@parceltrack.local";
         String temporaryPassword = "TempRider123!";
-        userService.createRider("Temporary Rider", email, temporaryPassword);
+        userService.createRider(ADMIN, "Temporary Rider", email, temporaryPassword);
 
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
                         .param("username", email)
@@ -156,7 +156,7 @@ class UserAuditIntegrationTest {
     @Test
     void pendingPasswordChangeDoesNotPreventLogout() throws Exception {
         String email = "pending-logout-" + UUID.randomUUID() + "@parceltrack.local";
-        userService.createRider("Pending Logout", email, "TempRider123!");
+        userService.createRider(ADMIN, "Pending Logout", email, "TempRider123!");
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
                         .param("username", email)
                         .param("password", "TempRider123!")

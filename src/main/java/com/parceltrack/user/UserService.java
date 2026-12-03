@@ -1,11 +1,15 @@
 package com.parceltrack.user;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
+
+    private static final String EMAIL_ALREADY_EXISTS = "An account with this email already exists.";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -20,17 +24,18 @@ public class UserService {
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with this email already exists.");
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS);
         }
         return createUser(fullName, normalizedEmail, password, Role.SELLER, false);
     }
 
     @Transactional
-    public User createRider(String fullName, String email, String password) {
+    public User createRider(String createdByEmail, String fullName, String email, String password) {
+        requireAdmin(createdByEmail);
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with this email already exists.");
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS);
         }
         return createUser(fullName, normalizedEmail, password, Role.RIDER, true);
     }
@@ -68,7 +73,22 @@ public class UserService {
         user.setRole(role);
         user.setEnabled(true);
         user.setMustChangePassword(mustChangePassword);
-        return userRepository.save(user);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS, exception);
+        }
+    }
+
+    private void requireAdmin(String email) {
+        if (email == null || email.isBlank()) {
+            throw new AccessDeniedException("Not authenticated");
+        }
+        User actor = userRepository.findByEmailIgnoreCase(email.trim())
+                .orElseThrow(() -> new AccessDeniedException("Unknown user"));
+        if (!actor.isEnabled() || actor.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Role not permitted");
+        }
     }
 
     private String normalizeEmail(String email) {
