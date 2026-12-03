@@ -35,8 +35,14 @@ public class DeliveryController {
     }
 
     @GetMapping("/{parcelId}")
-    public String parcel(@PathVariable Long parcelId, Authentication auth, Model model) {
+    public String parcel(@PathVariable Long parcelId,
+                         @RequestParam(value = ProofUploadTooLargeFilter.TOO_LARGE_PARAM, required = false) String upload,
+                         Authentication auth, Model model) {
         model.addAttribute("detail", deliveryService.getAssignedParcel(parcelId, auth.getName()));
+        // Set by ProofUploadTooLargeFilter. Only this fixed value is recognised; nothing from the URL is echoed.
+        if (ProofUploadTooLargeFilter.TOO_LARGE_VALUE.equals(upload) && !model.containsAttribute("error")) {
+            model.addAttribute("error", UploadSizeExceptionHandler.TOO_LARGE_MESSAGE);
+        }
         return "rider/parcel-detail";
     }
 
