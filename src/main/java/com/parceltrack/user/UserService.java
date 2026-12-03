@@ -1,11 +1,14 @@
 package com.parceltrack.user;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserService {
+
+    private static final String EMAIL_ALREADY_EXISTS = "An account with this email already exists.";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -20,7 +23,7 @@ public class UserService {
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with this email already exists.");
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS);
         }
         return createUser(fullName, normalizedEmail, password, Role.SELLER, false);
     }
@@ -30,7 +33,7 @@ public class UserService {
         validatePassword(password);
         String normalizedEmail = normalizeEmail(email);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new IllegalArgumentException("An account with this email already exists.");
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS);
         }
         return createUser(fullName, normalizedEmail, password, Role.RIDER, true);
     }
@@ -68,7 +71,11 @@ public class UserService {
         user.setRole(role);
         user.setEnabled(true);
         user.setMustChangePassword(mustChangePassword);
-        return userRepository.save(user);
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new IllegalArgumentException(EMAIL_ALREADY_EXISTS, exception);
+        }
     }
 
     private String normalizeEmail(String email) {
