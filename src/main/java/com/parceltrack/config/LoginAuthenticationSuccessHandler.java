@@ -23,7 +23,10 @@ public class LoginAuthenticationSuccessHandler extends SimpleUrlAuthenticationSu
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
-        loginAttemptService.recordSuccess(authentication.getName());
+        if (loginAttemptService.recordSuccess(authentication.getName())) {
+            getRedirectStrategy().sendRedirect(request, response, request.getContextPath() + "/change-password");
+            return;
+        }
         super.onAuthenticationSuccess(request, response, authentication);
     }
 }

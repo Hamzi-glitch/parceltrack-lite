@@ -1,5 +1,6 @@
 package com.parceltrack.config;
 
+import com.parceltrack.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -9,6 +10,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HeaderWriterLogoutHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ClearSiteDataHeaderWriter;
 
 @Configuration
@@ -18,11 +20,14 @@ public class SecurityConfig {
 
     private final LoginAuthenticationFailureHandler loginFailureHandler;
     private final LoginAuthenticationSuccessHandler loginSuccessHandler;
+    private final UserRepository userRepository;
 
     public SecurityConfig(LoginAuthenticationFailureHandler loginFailureHandler,
-                          LoginAuthenticationSuccessHandler loginSuccessHandler) {
+                          LoginAuthenticationSuccessHandler loginSuccessHandler,
+                          UserRepository userRepository) {
         this.loginFailureHandler = loginFailureHandler;
         this.loginSuccessHandler = loginSuccessHandler;
+        this.userRepository = userRepository;
     }
 
     @Bean
@@ -53,6 +58,7 @@ public class SecurityConfig {
                     new ClearSiteDataHeaderWriter(ClearSiteDataHeaderWriter.Directive.CACHE,
                         ClearSiteDataHeaderWriter.Directive.COOKIES,
                         ClearSiteDataHeaderWriter.Directive.STORAGE))));
+        http.addFilterAfter(new MustChangePasswordFilter(userRepository), SecurityContextHolderFilter.class);
         // CSRF protection stays ON (Spring Security default). Do not disable it.
         return http.build();
     }
