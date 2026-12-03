@@ -3,6 +3,7 @@ package com.parceltrack.delivery;
 import com.parceltrack.user.User;
 import com.parceltrack.user.UserRepository;
 import com.parceltrack.user.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,7 @@ class DeliveryAuditIntegrationTest {
     private static final String ADMIN = "admin@parceltrack.local";
     private static final String RIDER = "rider@parceltrack.local";
     private static final String RIDER2 = "rider2@parceltrack.local";
+    private static final String SELLER = "seller@parceltrack.local";
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
@@ -59,12 +61,27 @@ class DeliveryAuditIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        setPasswordRequirement(false, ADMIN, RIDER, RIDER2, SELLER);
         if (!users.existsByEmailIgnoreCase(RIDER2)) {
             userService.createRider("Second Rider", RIDER2, "Rider2Pass12345!");
         }
         adminId = users.findByEmailIgnoreCase(ADMIN).map(User::getId).orElseThrow();
         riderId = users.findByEmailIgnoreCase(RIDER).map(User::getId).orElseThrow();
         rider2Id = users.findByEmailIgnoreCase(RIDER2).map(User::getId).orElseThrow();
+    }
+
+    @AfterEach
+    void restoreTemporaryPasswordRequirements() {
+        setPasswordRequirement(true, ADMIN, RIDER, RIDER2, SELLER);
+    }
+
+    private void setPasswordRequirement(boolean required, String... emails) {
+        for (String email : emails) {
+            users.findByEmailIgnoreCase(email).ifPresent(user -> {
+                user.setMustChangePassword(required);
+                users.save(user);
+            });
+        }
     }
 
     private static RequestPostProcessor admin() { return user(ADMIN).roles("ADMIN"); }

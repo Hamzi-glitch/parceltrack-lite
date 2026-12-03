@@ -3,6 +3,7 @@ package com.parceltrack.parcel;
 import com.parceltrack.user.User;
 import com.parceltrack.user.UserRepository;
 import com.parceltrack.user.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +58,7 @@ class ParcelModuleIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        setPasswordRequirement(false, SELLER, SELLER2, RIDER);
         // Start every test from an empty parcel set (children first, because of the foreign keys).
         jdbc.update("delete from delivery_proofs");
         jdbc.update("delete from delivery_history");
@@ -67,6 +69,21 @@ class ParcelModuleIntegrationTest {
         }
         sellerId = users.findByEmailIgnoreCase(SELLER).map(User::getId).orElseThrow();
         seller2Id = users.findByEmailIgnoreCase(SELLER2).map(User::getId).orElseThrow();
+    }
+
+    @AfterEach
+    void restoreTemporaryPasswordRequirements() {
+        setPasswordRequirement(true, SELLER, RIDER);
+        setPasswordRequirement(false, SELLER2);
+    }
+
+    private void setPasswordRequirement(boolean required, String... emails) {
+        for (String email : emails) {
+            users.findByEmailIgnoreCase(email).ifPresent(user -> {
+                user.setMustChangePassword(required);
+                users.save(user);
+            });
+        }
     }
 
     private static RequestPostProcessor seller() { return user(SELLER).roles("SELLER"); }

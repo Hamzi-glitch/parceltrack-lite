@@ -49,6 +49,7 @@ Flyway creates the tables automatically from `src/main/resources/db/migration` o
 - Commit at least once a day, under your own name, with a clear message.
 - Never change the database schema alone. Propose it to the group, then add a **new** Flyway migration (`V2__...sql`). Never edit a migration that has been pushed.
 - Never commit passwords, keys or real personal data. Use synthetic test data only.
+- Rider accounts created by an Admin use a temporary password and must change it before accessing other pages.
 - Always print user data with `th:text`, never `th:utext`.
 - Check authorization (role, parcel ownership, current Rider assignment) in the **service**, not only in the page.
 - Save screenshots of every security test: input, expected result, actual result.

@@ -1,5 +1,6 @@
 package com.parceltrack.user;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -31,6 +34,23 @@ class UserAuditIntegrationTest {
     @BeforeEach
     void resetLockoutRows() {
         jdbc.update("delete from audit_logs");
+        setDemoPasswordRequirement(false);
+    }
+
+    @AfterEach
+    void restoreDemoPasswordRequirement() {
+        setDemoPasswordRequirement(true);
+    }
+
+    private void setDemoPasswordRequirement(boolean mustChangePassword) {
+        for (String email : new String[] {
+                "admin@parceltrack.local", "rider@parceltrack.local", "seller@parceltrack.local"
+        }) {
+            users.findByEmailIgnoreCase(email).ifPresent(user -> {
+                user.setMustChangePassword(mustChangePassword);
+                users.save(user);
+            });
+        }
     }
 
     @Test
@@ -85,6 +105,69 @@ class UserAuditIntegrationTest {
         Integer success = jdbc.queryForObject(
                 "select count(*) from audit_logs where event_type = 'LOGIN_SUCCESS'", Integer.class);
         assertThat(success).isEqualTo(1);
+    }
+
+    @Test
+    void temporaryRiderMustChangePasswordBeforeAccessingOtherPages() throws Exception {
+        String email = "temporary-" + UUID.randomUUID() + "@parceltrack.local";
+        String temporaryPassword = "TempRider123!";
+        userService.createRider("Temporary Rider", email, temporaryPassword);
+
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
+                        .param("username", email)
+                        .param("password", temporaryPassword)
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/change-password"))
+                .andReturn()
+                .getRequest()
+                .getSession();
+
+        mvc.perform(get("/rider/parcels").session(session))
+                .andExpect(redirectedUrl("/change-password"));
+        mvc.perform(get("/change-password").session(session))
+                .andExpect(status().isOk());
+        mvc.perform(get("/css/app.css").session(session))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/change-password")
+                        .param("currentPassword", "WrongCurrent123!")
+                        .param("newPassword", "Permanent123!")
+                        .param("confirmPassword", "Permanent123!")
+                        .with(csrf())
+                        .session(session))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view()
+                        .name("auth/change-password"));
+        assertThat(users.findByEmailIgnoreCase(email).orElseThrow().isMustChangePassword()).isTrue();
+
+        mvc.perform(post("/change-password")
+                        .param("currentPassword", temporaryPassword)
+                        .param("newPassword", "Permanent123!")
+                        .param("confirmPassword", "Permanent123!")
+                        .with(csrf())
+                        .session(session))
+                .andExpect(redirectedUrl("/dashboard?passwordChanged"));
+
+        assertThat(users.findByEmailIgnoreCase(email).orElseThrow().isMustChangePassword()).isFalse();
+        mvc.perform(get("/dashboard").session(session))
+                .andExpect(redirectedUrl("/rider/parcels"));
+    }
+
+    @Test
+    void pendingPasswordChangeDoesNotPreventLogout() throws Exception {
+        String email = "pending-logout-" + UUID.randomUUID() + "@parceltrack.local";
+        userService.createRider("Pending Logout", email, "TempRider123!");
+        MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
+                        .param("username", email)
+                        .param("password", "TempRider123!")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/change-password"))
+                .andReturn()
+                .getRequest()
+                .getSession();
+
+        mvc.perform(post("/logout").with(csrf()).session(session))
+                .andExpect(redirectedUrl("/login?logout"));
     }
 
     @Test

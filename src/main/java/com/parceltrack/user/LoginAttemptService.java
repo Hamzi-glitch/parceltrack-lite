@@ -45,13 +45,14 @@ public class LoginAttemptService {
     }
 
     @Transactional
-    public void recordSuccess(String email) {
-        userRepository.findByEmailIgnoreCase(normalize(email)).ifPresent(user -> {
+    public boolean recordSuccess(String email) {
+        return userRepository.findByEmailIgnoreCase(normalize(email)).map(user -> {
             user.setFailedLoginAttempts(0);
             user.setLockedUntil(null);
             userRepository.save(user);
             auditService.record(user.getId(), AuditEvent.LOGIN_SUCCESS, null, null);
-        });
+            return user.isMustChangePassword();
+        }).orElse(false);
     }
 
     private String normalize(String email) {
