@@ -34,8 +34,9 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                // Public pages: home, public tracking, static files, error pages.
-                .requestMatchers("/", "/track/**", "/register", "/login", "/css/**", "/js/**", "/vendor/**", "/error/**", "/error")
+                // Public pages: home, registration, tracking, static files, error pages.
+                .requestMatchers("/", "/track/**", "/register", "/seller/register", "/login",
+                        "/css/**", "/js/**", "/vendor/**", "/error/**", "/error")
                     .permitAll()
                 .requestMatchers("/seller/**").hasRole("SELLER")
                 .requestMatchers("/rider/**").hasRole("RIDER")
