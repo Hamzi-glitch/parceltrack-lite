@@ -38,3 +38,8 @@ build/
 application-local.properties
 # Proof-of-delivery uploads are stored outside the web root and never committed
 uploads/
+
+# Playwright runtime dependencies and generated reports
+node_modules/
+test-results/
+playwright-report/
