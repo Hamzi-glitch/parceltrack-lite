@@ -78,6 +78,35 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+## Database
+
+Flyway builds the schema from `src/main/resources/db/migration` when the app starts. Never edit a migration that has been pushed; add a new one.
+
+| Migration | Owner | Creates |
+|---|---|---|
+| `V1__create_users.sql` | M1 | `users` (BCrypt password hash, role) |
+| `V2__create_delivery_tables.sql` | M3 | `parcel_assignments`, `delivery_history`, `delivery_proofs` |
+| `V3__create_parcels.sql` | M2 | `parcels` (`tracking_number` UNIQUE, weight > 0, status check, FK to `users`) |
+| `V4__add_parcel_foreign_keys.sql` | M2 | Foreign keys from the three M3 tables to `parcels` |
+| `V5__create_audit_logs.sql` | M2 / M1 | `audit_logs` (ids and event type only, never personal data) |
+| `V6__add_login_lockout.sql` | M1 | Login lockout columns on `users` |
+
+Privacy rules for the data:
+
+- A Seller can only see their own parcels (another Seller's parcel gives the same 404 as a missing one). Public tracking shows the tracking number and status history only.
+- Tracking numbers are random (`SecureRandom`, `PT-XXXX-XXXX-XXXX`), never the database id.
+- Test and demo data must be synthetic.
+
+To start again from a clean database (local only, this deletes all data):
+
+```sql
+DROP DATABASE parceltrack;
+CREATE DATABASE parceltrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON parceltrack.* TO 'parceltrack'@'localhost';
+```
+
+Then start the app; Flyway runs V1 to V6 again.
+
 ## Team rules
 
 - Pull the latest `main` before you start work. Work on a branch (`m1/login`, `m2/tracking`, `m3/upload`, …) and open a pull request into `main`.
