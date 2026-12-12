@@ -166,6 +166,8 @@ class DeliveryModuleIntegrationTest {
         // Defence in depth: the service is protected even if a future endpoint forgets a URL rule.
         assertThatThrownBy(() -> deliveryService.statusCounts(RIDER))
                 .isInstanceOf(org.springframework.security.authentication.AuthenticationCredentialsNotFoundException.class);
+        assertThatThrownBy(() -> deliveryService.recentProofs(RIDER))
+                .isInstanceOf(org.springframework.security.authentication.AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
@@ -173,6 +175,8 @@ class DeliveryModuleIntegrationTest {
     void serviceRoleCheckUsesTheDatabaseRoleNotJustTheSessionRole() {
         // Session claims ADMIN, but the database says this user is a Rider.
         assertThatThrownBy(() -> deliveryService.statusCounts(RIDER))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(() -> deliveryService.recentProofs(RIDER))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
 
@@ -405,6 +409,27 @@ class DeliveryModuleIntegrationTest {
         mvc.perform(multipart("/rider/parcels/101/proof").file(photo).with(rider()).with(csrf()))
                 .andExpect(flash().attribute("error", containsString("already been uploaded")));
         assertThat(proofCount(101)).isEqualTo(1);
+    }
+
+    @Test
+    void adminDashboardLinksToEachUploadedProof() throws Exception {
+        mvc.perform(get("/admin/dashboard").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No proof-of-delivery photos yet.")));
+
+        deliverToRider(101);
+        MockMultipartFile photo = new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(30, 30));
+        mvc.perform(multipart("/rider/parcels/101/proof").file(photo).with(rider()).with(csrf()))
+                .andExpect(flash().attributeExists("success"));
+
+        mvc.perform(get("/admin/dashboard").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/admin/parcels/101/proof\"")))
+                .andExpect(content().string(containsString("PT-TEST-0101")))
+                .andExpect(content().string(not(containsString("Test Recipient One"))))
+                .andExpect(content().string(not(containsString("1 Test Street"))));
+        // The link opens the photo for the Admin.
+        mvc.perform(get("/admin/parcels/101/proof").with(admin())).andExpect(status().isOk());
     }
 
     @Test
