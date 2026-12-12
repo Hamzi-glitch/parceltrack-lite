@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -114,9 +115,16 @@ public class DeliveryService {
      * fails, both are rolled back, so status and history can never disagree.
      */
     @PreAuthorize("hasRole('RIDER')")
-    @Transactional
+    // READ_COMMITTED: after waiting for the parcel lock, the assignment and status reads must see
+    // what the other transaction committed, not a snapshot from before the wait.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public DeliveryStatus updateStatus(Long parcelId, String requestedStatus, String remarks, String riderEmail) {
         User rider = currentUsers.require(riderEmail, Role.RIDER);
+        if (parcelId != null) {
+            // One change at a time per parcel: a double click or two tabs must not both pass the
+            // status check below on the old status.
+            parcels.lockForUpdate(parcelId);
+        }
         ParcelSummary parcel = requireAssignedParcel(parcelId, rider);
 
         DeliveryStatus next = DeliveryStatus.parse(requestedStatus)

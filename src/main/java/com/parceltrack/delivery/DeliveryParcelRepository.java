@@ -1,6 +1,8 @@
 package com.parceltrack.delivery;
 
 import com.parceltrack.parcel.Parcel;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -18,6 +20,11 @@ import java.util.Optional;
 interface DeliveryParcelRepository extends Repository<Parcel, Long> {
 
     Optional<Parcel> findById(Long id);
+
+    /** SELECT ... FOR UPDATE: holds the row until the caller's transaction ends. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Parcel p where p.id = :id")
+    Optional<Parcel> findByIdForUpdate(@Param("id") Long id);
 
     List<Parcel> findByIdIn(Collection<Long> ids);
 
