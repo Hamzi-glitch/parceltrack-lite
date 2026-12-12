@@ -43,6 +43,14 @@ You need **JDK 17 or newer** and **MySQL 8**. You do not need to install Maven: 
 
 Flyway creates the tables automatically from `src/main/resources/db/migration` on startup.
 
+**No Docker/MySQL?** For a quick local look only, run on in-memory H2 with both profiles:
+
+```bash
+./mvnw spring-boot:run -Plocal-h2 -Dspring-boot.run.profiles=h2 -Dspring-boot.run.jvmArguments=-DSEED_DEMO_USERS=true
+```
+
+H2 is test-scoped by default so it never ships in the production jar. This mode skips Flyway, so it does not prove the MySQL schema: rerun the demo against MySQL before sign-off.
+
 ### Local demo accounts
 
 Demo accounts are synthetic and exist only when `app.seed-demo-users=true`. They must change their password after the first login.
@@ -66,7 +74,7 @@ After seeding, use `Change password` immediately after login. The demo passwords
    - Seller opens `/admin/dashboard` and receives `403 Forbidden`;
    - Rider opens `/seller/parcels` and receives `403 Forbidden`;
    - five wrong passwords for one account trigger lockout.
-7. Rehearse recovery: use the temporary Rider account flow, reject an incorrect current password, change it successfully, and confirm normal role access afterward.
+7. Rehearse recovery: use the temporary Rider account flow, reject an incorrect current password, reject reusing the temporary password as the new one, change it successfully, and confirm normal role access afterward.
 
 ### Browser rehearsal
 
