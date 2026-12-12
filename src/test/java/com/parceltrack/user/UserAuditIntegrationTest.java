@@ -111,7 +111,7 @@ class UserAuditIntegrationTest {
     void temporaryRiderMustChangePasswordBeforeAccessingOtherPages() throws Exception {
         String email = "temporary-" + UUID.randomUUID() + "@parceltrack.local";
         String temporaryPassword = "TempRider123!";
-        userService.createRider("Temporary Rider", email, temporaryPassword);
+        userService.createRider(ADMIN, "Temporary Rider", email, temporaryPassword);
 
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
                         .param("username", email)
@@ -156,7 +156,7 @@ class UserAuditIntegrationTest {
     @Test
     void pendingPasswordChangeDoesNotPreventLogout() throws Exception {
         String email = "pending-logout-" + UUID.randomUUID() + "@parceltrack.local";
-        userService.createRider("Pending Logout", email, "TempRider123!");
+        userService.createRider(ADMIN, "Pending Logout", email, "TempRider123!");
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/login")
                         .param("username", email)
                         .param("password", "TempRider123!")
@@ -199,6 +199,29 @@ class UserAuditIntegrationTest {
                         .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view().name("auth/register"));
+    }
+
+    @Test
+    void sellerRegistrationAliasIsAvailableToAnonymousVisitors() throws Exception {
+        String email = "guest-registration-" + UUID.randomUUID() + "@parceltrack.local";
+
+        mvc.perform(get("/seller/register"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view()
+                        .name("auth/register"));
+        mvc.perform(post("/seller/register")
+                        .param("fullName", "Guest Seller")
+                        .param("email", email)
+                        .param("password", "GuestSeller123!")
+                        .param("confirmPassword", "GuestSeller123!")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/login?registered"));
+
+        assertThat(users.findByEmailIgnoreCase(email))
+                .isPresent()
+                .get()
+                .extracting(User::getRole)
+                .isEqualTo(Role.SELLER);
     }
 
     @Test

@@ -1,0 +1,20 @@
+{
+  "name": "parceltrack-lite",
+  "version": "1.0.0",
+  "description": "A secure parcel tracking system built with Java Spring Boot and MySQL for **STTCK3033 Secure Software Development** (Group 6).",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

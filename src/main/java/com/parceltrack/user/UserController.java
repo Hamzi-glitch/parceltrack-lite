@@ -75,7 +75,8 @@ public class UserController {
     // (com.parceltrack.delivery.DeliveryController / AdminDashboardController).
 
     @PostMapping("/admin/riders")
-    public String createRider(@Validated @ModelAttribute("rider") RiderRequest request,
+    public String createRider(Authentication authentication,
+                              @Validated @ModelAttribute("rider") RiderRequest request,
                               BindingResult bindingResult, Model model) {
         if (bindingResult.hasErrors()) {
             model.addAttribute("riders", userRepository.findAll().stream()
@@ -84,7 +85,7 @@ public class UserController {
             return "admin/dashboard";
         }
         try {
-            userService.createRider(request.fullName, request.email, request.password);
+            userService.createRider(authentication.getName(), request.fullName, request.email, request.password);
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             model.addAttribute("riders", userRepository.findAll().stream()

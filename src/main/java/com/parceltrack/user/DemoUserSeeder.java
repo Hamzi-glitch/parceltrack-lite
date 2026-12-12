@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "app.seed-demo-users", havingValue = "true")
 public class DemoUserSeeder implements ApplicationRunner {
 
+    private static final String ADMIN_EMAIL = "admin@parceltrack.local";
+
     private final UserRepository userRepository;
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
@@ -23,7 +25,7 @@ public class DemoUserSeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        seed("Admin User", "admin@parceltrack.local", "Admin12345!", Role.ADMIN, true);
+        seed("Admin User", ADMIN_EMAIL, "Admin12345!", Role.ADMIN, true);
         seed("Rider User", "rider@parceltrack.local", "Rider12345!", Role.RIDER, true);
         seed("Seller User", "seller@parceltrack.local", "Seller12345!", Role.SELLER, true);
     }
@@ -38,7 +40,7 @@ public class DemoUserSeeder implements ApplicationRunner {
             user.setMustChangePassword(mustChangePassword);
             userRepository.save(user);
         } else if (role == Role.RIDER) {
-            User user = userService.createRider(fullName, email, password);
+            User user = userService.createRider(ADMIN_EMAIL, fullName, email, password);
             user.setMustChangePassword(mustChangePassword);
             userRepository.save(user);
         } else {

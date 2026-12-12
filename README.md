@@ -43,6 +43,41 @@ You need **JDK 17 or newer** and **MySQL 8**. You do not need to install Maven: 
 
 Flyway creates the tables automatically from `src/main/resources/db/migration` on startup.
 
+### Local demo accounts
+
+Demo accounts are synthetic and exist only when `app.seed-demo-users=true`. They must change their password after the first login.
+
+| Role | Email | Initial password |
+|---|---|---|
+| Seller | `seller@parceltrack.local` | `Seller12345!` |
+| Rider | `rider@parceltrack.local` | `Rider12345!` |
+| Admin | `admin@parceltrack.local` | `Admin12345!` |
+
+After seeding, use `Change password` immediately after login. The demo passwords above are for first login only.
+
+### Week 3 demo script
+
+1. Start ParcelTrack and open `http://localhost:8080`.
+2. Log in as the Seller, change the initial password, and register a parcel with synthetic recipient data.
+3. Open the created parcel and record its tracking number.
+4. Log out and log in as the Admin. Change the initial password, open `Assign parcels to Riders`, and assign the parcel to the demo Rider.
+5. Log out and log in as the Rider. Change the initial password, open `My deliveries`, and set the parcel to `Out for delivery`, then `Delivered`.
+6. Log out and repeat the rejected actions:
+   - Seller opens `/admin/dashboard` and receives `403 Forbidden`;
+   - Rider opens `/seller/parcels` and receives `403 Forbidden`;
+   - five wrong passwords for one account trigger lockout.
+7. Rehearse recovery: use the temporary Rider account flow, reject an incorrect current password, change it successfully, and confirm normal role access afterward.
+
+### Browser rehearsal
+
+With the app running on port 8080:
+
+```bash
+npm install
+npx playwright install chromium
+npm run test:e2e
+```
+
 ## Team rules
 
 - Pull the latest `main` before you start work. Work on a branch (`m1/login`, `m2/tracking`, `m3/upload`, …) and open a pull request into `main`.
