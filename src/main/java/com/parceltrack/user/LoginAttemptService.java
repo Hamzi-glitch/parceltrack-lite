@@ -25,11 +25,11 @@ public class LoginAttemptService {
     public void recordFailure(String email) {
         User user = userRepository.findByEmailIgnoreCaseForUpdate(normalize(email)).orElse(null);
         if (user == null) {
-            auditService.recordRejected(null, AuditEvent.LOGIN_FAILED, null, null);
+            auditService.recordRejectedAfterTransaction(null, AuditEvent.LOGIN_FAILED, null, null);
             return;
         }
 
-        auditService.recordRejected(user.getId(), AuditEvent.LOGIN_FAILED, null, null);
+        auditService.recordRejectedAfterTransaction(user.getId(), AuditEvent.LOGIN_FAILED, null, null);
         LocalDateTime now = LocalDateTime.now();
         if (user.isLockedAt(now)) {
             return;
@@ -39,7 +39,7 @@ public class LoginAttemptService {
         user.setFailedLoginAttempts(attempts);
         if (attempts >= MAX_FAILED_ATTEMPTS) {
             user.setLockedUntil(now.plusMinutes(LOCK_MINUTES));
-            auditService.recordRejected(user.getId(), AuditEvent.ACCOUNT_LOCKED, null, null);
+            auditService.recordRejectedAfterTransaction(user.getId(), AuditEvent.ACCOUNT_LOCKED, null, null);
         }
         userRepository.save(user);
     }

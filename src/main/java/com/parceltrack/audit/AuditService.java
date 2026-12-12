@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
@@ -54,6 +56,30 @@ public class AuditService {
         } catch (RuntimeException e) {
             log.error("Could not write audit event {} for user {}", event, userId, e);
         }
+    }
+
+    /**
+     * Like {@link #recordRejected}, but if the caller is inside a transaction the row is written
+     * only after that transaction has finished (committed or rolled back).
+     *
+     * <p>Use this when the caller holds a row lock that the audit insert would need. audit_logs has
+     * a foreign key to users, so on MySQL inserting a row for a user that the caller has locked
+     * (for example with SELECT ... FOR UPDATE) waits for that lock. Because {@link #recordRejected}
+     * runs in a separate transaction while the caller's transaction waits for it, the two would
+     * block each other until the lock wait timeout and the audit row would be lost.
+     */
+    public void recordRejectedAfterTransaction(Long userId, AuditEvent event, String targetType, Long targetId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            recordRejected(userId, event, targetType, targetId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                // recordRejected uses REQUIRES_NEW, as required for data access after completion.
+                recordRejected(userId, event, targetType, targetId);
+            }
+        });
     }
 
     /** Newest events first, at most {@link #MAX_RECENT}. */
