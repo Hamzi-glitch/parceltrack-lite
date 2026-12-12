@@ -47,6 +47,26 @@
         </div>
     </section>
 
+    <!-- M3: newest proof-of-delivery photos, each linked to the Admin-only proof endpoint. -->
+    <section th:if="${recentProofs != null}" class="mb-4">
+        <h2 class="h5">Proof of delivery</h2>
+        <p th:if="${#lists.isEmpty(recentProofs)}" class="text-muted">No proof-of-delivery photos yet.</p>
+        <div th:unless="${#lists.isEmpty(recentProofs)}" class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Parcel</th><th>Rider</th><th>Uploaded</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="proof : ${recentProofs}">
+                    <td class="font-monospace" th:text="${proof.trackingNumber}"></td>
+                    <td th:text="${proof.riderName}"></td>
+                    <td class="text-nowrap" th:text="${#temporals.format(proof.uploadedAt, 'dd MMM yyyy HH:mm')}"></td>
+                    <td><a th:href="@{/admin/parcels/{id}/proof(id=${proof.parcelId})}" target="_blank"
+                           rel="noopener" class="btn btn-outline-primary btn-sm">View photo</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <div class="card mb-4">
         <div class="card-body">
             <h2 class="h5">Create Rider account</h2>

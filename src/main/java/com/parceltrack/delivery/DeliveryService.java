@@ -54,6 +54,10 @@ public class DeliveryService {
     public record ActivityEntry(LocalDateTime at, String userName, String event, String target) {
     }
 
+    /** One uploaded proof as the Admin dashboard lists it. No recipient data. */
+    public record ProofEntry(Long parcelId, String trackingNumber, String riderName, LocalDateTime uploadedAt) {
+    }
+
     static final int RECENT_ACTIVITY = 20;
 
     private final ParcelGateway parcels;
@@ -215,6 +219,27 @@ public class DeliveryService {
                 e.getUserId() == null ? "Unknown user" : names.getOrDefault(e.getUserId(), "Unknown user"),
                 e.getEventType().getLabel(),
                 describeTarget(e, trackingNumbers))).toList();
+    }
+
+    /** The newest proof-of-delivery photos (at most 20), so the Admin can open each one. */
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public List<ProofEntry> recentProofs(String adminEmail) {
+        currentUsers.require(adminEmail, Role.ADMIN);
+        List<DeliveryProof> recent = proofs.findTop20ByOrderByUploadedAtDescIdDesc();
+        if (recent.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, String> names = currentUsers.namesById(
+                recent.stream().map(DeliveryProof::getUploadedBy).distinct().toList());
+        Map<Long, String> trackingNumbers = parcels.findByIds(
+                        recent.stream().map(DeliveryProof::getParcelId).toList())
+                .stream().collect(Collectors.toMap(ParcelSummary::id, ParcelSummary::trackingNumber));
+        return recent.stream().map(p -> new ProofEntry(
+                p.getParcelId(),
+                trackingNumbers.getOrDefault(p.getParcelId(), "Parcel #" + p.getParcelId()),
+                names.getOrDefault(p.getUploadedBy(), "Unknown user"),
+                p.getUploadedAt())).toList();
     }
 
     private static String describeTarget(AuditLog event, Map<Long, String> trackingNumbers) {
