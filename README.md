@@ -74,7 +74,7 @@ After seeding, use `Change password` immediately after login. The demo passwords
    - Seller opens `/admin/dashboard` and receives `403 Forbidden`;
    - Rider opens `/seller/parcels` and receives `403 Forbidden`;
    - five wrong passwords for one account trigger lockout.
-7. Rehearse recovery: use the temporary Rider account flow, reject an incorrect current password, change it successfully, and confirm normal role access afterward.
+7. Rehearse recovery: use the temporary Rider account flow, reject an incorrect current password, reject reusing the temporary password as the new one, change it successfully, and confirm normal role access afterward.
 
 ### Browser rehearsal
 
