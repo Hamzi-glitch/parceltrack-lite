@@ -32,15 +32,15 @@ in order, with no recipient data.
 | Status reached | Shown on /track | Screenshot |
 |---|---|---|
 | Registered, Assigned, Out for Delivery | Yes (checked 2026-12-01) | `m2-10-track-history.png` |
-| Delivered (with proof photo) | TO CHECK | `m2-12-track-delivered.png` |
-| Failed (with remarks; remarks not shown publicly) | TO CHECK | `m2-13-track-failed.png` |
+| Delivered (with proof photo) | Yes (checked 2026-12-05) | `m2-12-track-delivered.png` |
+| Failed (with remarks; remarks not shown publicly) | Yes (checked 2026-12-05) | `m2-13-track-failed.png` |
 
 ## Clean database from migrations
 
 The `parceltrack` database was dropped and recreated empty, then the app was started. Flyway applied V1 to V6 with no
 errors, and the demo flow worked on the new database.
 
-Result: TO CHECK (screenshot `m2-14-flyway-clean-start.png`)
+Result: Passed 2026-12-05. Flyway applied V1 to V6 to an empty database; a parcel was registered afterwards (screenshot `m2-14-flyway-clean-start.png`).
 
 ## Verification
 
@@ -50,7 +50,7 @@ Command:
 .\mvnw.cmd test
 ```
 
-Result: TO FILL IN (tests run, failures, errors).
+Result: 145 tests run, 0 failures, 0 errors, 0 skipped (2026-12-05).
 
 ## Known limits
 
