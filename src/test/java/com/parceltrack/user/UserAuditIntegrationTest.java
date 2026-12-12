@@ -92,6 +92,33 @@ class UserAuditIntegrationTest {
         assertThat(lockedEvents).isEqualTo(1);
     }
 
+    /**
+     * On MySQL, the failure handler locked the user row and then wrote the audit row in a second
+     * transaction whose foreign key to users waited on that same lock: every wrong password for a
+     * real account hung for innodb_lock_wait_timeout (50 s) and the audit row was lost. H2 does
+     * not reproduce it; run this suite against MySQL (see .github/workflows/tests.yml).
+     */
+    @Test
+    void failedLoginForAKnownAccountIsAuditedPromptlyAgainstThatUser() throws Exception {
+        String email = "wrong-once-" + UUID.randomUUID() + "@parceltrack.local";
+        userService.registerSeller("Wrong Once", email, "WrongOnce123!");
+        Long userId = users.findByEmailIgnoreCase(email).orElseThrow().getId();
+
+        long started = System.nanoTime();
+        mvc.perform(post("/login").param("username", email)
+                        .param("password", "NotThePassword1!")
+                        .with(csrf()))
+                .andExpect(redirectedUrl("/login?error"));
+        long elapsedMillis = (System.nanoTime() - started) / 1_000_000;
+
+        Integer audited = jdbc.queryForObject(
+                "select count(*) from audit_logs where event_type = 'LOGIN_FAILED' and user_id = ?",
+                Integer.class, userId);
+        assertThat(audited).isEqualTo(1);
+        assertThat(elapsedMillis).isLessThan(10_000);
+        assertThat(users.findByEmailIgnoreCase(email).orElseThrow().getFailedLoginAttempts()).isEqualTo(1);
+    }
+
     @Test
     void successfulLoginIsAuditedWithoutPassword() throws Exception {
         String email = "success@parceltrack.local";
