@@ -1,6 +1,8 @@
 package com.parceltrack.common;
 
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ConstraintViolationException;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -29,8 +31,17 @@ public class GlobalExceptionHandler {
         throw ex;
     }
 
-    /** e.g. /parcels/abc where a number was expected (also covers SQL-injection-style IDs). */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    /**
+     * Bad input the client sent, not a server fault:
+     * <ul>
+     *   <li>/parcels/abc where a number was expected (also covers SQL-injection-style IDs);</li>
+     *   <li>broken percent-encoding in the query string, e.g. /track?number=%ff, which Tomcat
+     *       cannot decode;</li>
+     *   <li>a constraint on a request parameter that a controller does not handle itself.</li>
+     * </ul>
+     */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, InvalidParameterException.class,
+            ConstraintViolationException.class})
     public String handleTypeMismatch(HttpServletResponse response) {
         response.setStatus(HttpStatus.BAD_REQUEST.value());
         return "error/400";

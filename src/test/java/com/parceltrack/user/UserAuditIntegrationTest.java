@@ -119,6 +119,30 @@ class UserAuditIntegrationTest {
         assertThat(users.findByEmailIgnoreCase(email).orElseThrow().getFailedLoginAttempts()).isEqualTo(1);
     }
 
+    /** Found by exploratory testing: these used to end in a 500 error page. */
+    @Test
+    void tooShortOrTooLongNewPasswordShowsAMessageNotAnError() throws Exception {
+        String email = "length-check-" + UUID.randomUUID() + "@parceltrack.local";
+        String original = "LengthCheck123!";
+        userService.registerSeller("Length Check", email, original);
+        String hashBefore = users.findByEmailIgnoreCase(email).orElseThrow().getPasswordHash();
+
+        for (String newPassword : new String[] {"Sh0rt!", "Aa1!" + "y".repeat(300)}) {
+            mvc.perform(post("/change-password")
+                            .param("currentPassword", original)
+                            .param("newPassword", newPassword)
+                            .param("confirmPassword", newPassword)
+                            .with(user(email).roles("SELLER"))
+                            .with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view()
+                            .name("auth/change-password"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                            .attribute("error", "New password must be 10 to 100 characters."));
+        }
+        assertThat(users.findByEmailIgnoreCase(email).orElseThrow().getPasswordHash()).isEqualTo(hashBefore);
+    }
+
     @Test
     void successfulLoginIsAuditedWithoutPassword() throws Exception {
         String email = "success@parceltrack.local";
