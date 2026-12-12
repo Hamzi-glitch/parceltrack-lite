@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Validated
 public class UserController {
 
+    private static final int MIN_PASSWORD = 10;
+    private static final int MAX_PASSWORD = 100;
+
     private final UserService userService;
     private final UserRepository userRepository;
 
@@ -103,10 +106,20 @@ public class UserController {
 
     @PostMapping("/change-password")
     public String changePassword(Authentication authentication,
-                                 @RequestParam("currentPassword") @Size(max = 100) String currentPassword,
-                                 @RequestParam("newPassword") @Size(min = 10, max = 100) String newPassword,
-                                 @RequestParam("confirmPassword") @Size(min = 10, max = 100) String confirmPassword,
+                                 @RequestParam("currentPassword") String currentPassword,
+                                 @RequestParam("newPassword") String newPassword,
+                                 @RequestParam("confirmPassword") String confirmPassword,
                                  Model model) {
+        // Checked here, not with @Size on the parameters: a constraint violation there ended in a
+        // 500 error page instead of a message on the form.
+        if (newPassword.length() < MIN_PASSWORD || newPassword.length() > MAX_PASSWORD) {
+            model.addAttribute("error", "New password must be 10 to 100 characters.");
+            return "auth/change-password";
+        }
+        if (currentPassword.length() > MAX_PASSWORD) {
+            model.addAttribute("error", "The current password is incorrect.");
+            return "auth/change-password";
+        }
         if (!newPassword.equals(confirmPassword)) {
             model.addAttribute("error", "New password and confirmation do not match.");
             return "auth/change-password";
