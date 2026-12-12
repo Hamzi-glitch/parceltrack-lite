@@ -101,6 +101,7 @@
 		<dependency>
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -113,4 +114,18 @@
 		</plugins>
 	</build>
 
+	<profiles>
+		<!-- Local fallback without Docker/MySQL: ./mvnw spring-boot:run -Plocal-h2 -Dspring-boot.run.profiles=h2
+		     H2 stays test-scoped by default so it never ships in the production jar (#23). -->
+		<profile>
+			<id>local-h2</id>
+			<dependencies>
+				<dependency>
+					<groupId>com.h2database</groupId>
+					<artifactId>h2</artifactId>
+					<scope>runtime</scope>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>
