@@ -428,6 +428,18 @@ class DeliveryModuleIntegrationTest {
     }
 
     @Test
+    void tooLargeRedirectShowsFixedMessageAndNeverEchoesTheUrl() throws Exception {
+        assign(101, riderId);
+        mvc.perform(get("/rider/parcels/101").param("upload", "too-large").with(rider()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The photo is too large")));
+        mvc.perform(get("/rider/parcels/101").param("upload", "<script>alert(1)</script>").with(rider()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("The photo is too large"))))
+                .andExpect(content().string(not(containsString("<script>alert(1)</script>"))));
+    }
+
+    @Test
     void cannotUploadProofBeforeDeliveryOrForAnotherRidersParcel() throws Exception {
         assign(101, riderId);
         MockMultipartFile photo = new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(10, 10));
