@@ -64,7 +64,7 @@ class OversizeUploadRealServerTest {
     @BeforeEach
     void createRider() {
         User rider = userRepository.findByEmailIgnoreCase(RIDER_EMAIL)
-                .orElseGet(() -> userService.createRider("Oversize Test Rider", RIDER_EMAIL, RIDER_PASSWORD));
+                .orElseGet(() -> userService.createRider("admin@parceltrack.local", "Oversize Test Rider", RIDER_EMAIL, RIDER_PASSWORD));
         rider.setMustChangePassword(false);
         userRepository.save(rider);
     }
