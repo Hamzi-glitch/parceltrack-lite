@@ -23,6 +23,14 @@ public interface ParcelGateway {
 
     Optional<ParcelSummary> findById(Long parcelId);
 
+    /**
+     * Locks the parcel row until the caller's transaction ends, so two changes to the same parcel
+     * (two status updates, two assignments) run one after the other instead of both passing their
+     * checks on the old status. Must run inside the caller's transaction. Empty if there is no
+     * such parcel.
+     */
+    Optional<ParcelSummary> lockForUpdate(Long parcelId);
+
     List<ParcelSummary> findByIds(Collection<Long> parcelIds);
 
     /** Parcels the Admin may still assign (everything not yet delivered), newest first. */

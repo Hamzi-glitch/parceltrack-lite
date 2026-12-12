@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -66,6 +68,7 @@ class DeliveryModuleIntegrationTest {
     @MockitoSpyBean DeliveryHistoryRepository historyRepository;
     @MockitoSpyBean DeliveryProofRepository proofRepository;
     @MockitoSpyBean FileStorageService fileStorage;
+    @MockitoSpyBean com.parceltrack.audit.AuditService auditService;
 
     private Long riderId;
     private Long rider2Id;
@@ -301,6 +304,81 @@ class DeliveryModuleIntegrationTest {
 
         assertThat(statusOf(101)).isEqualTo("ASSIGNED");
         assertThat(historyCount(101)).isEqualTo(1);
+    }
+
+    // ======================================================== concurrent changes to one parcel
+
+    /**
+     * Runs two requests at the same time. Each request pauses in its final audit.record() call (up
+     * to {@code holdMillis}) so the other one has time to run its status check. Without a lock on
+     * the parcel row both pass the check and both write; with the lock the second waits for the
+     * first to commit and then sees the new status. Found by exploratory testing on MySQL.
+     */
+    private List<Integer> raceTwoRequests(long holdMillis,
+                                          org.springframework.test.web.servlet.RequestBuilder first,
+                                          org.springframework.test.web.servlet.RequestBuilder second) throws Exception {
+        java.util.concurrent.CountDownLatch bothInSave = new java.util.concurrent.CountDownLatch(2);
+        doAnswer(invocation -> {
+            bothInSave.countDown();
+            bothInSave.await(holdMillis, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return invocation.callRealMethod();
+        }).when(auditService).record(any(), any(), any(), any());
+
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<Integer> a = pool.submit(() -> mvc.perform(first).andReturn().getResponse().getStatus());
+            java.util.concurrent.Future<Integer> b = pool.submit(() -> mvc.perform(second).andReturn().getResponse().getStatus());
+            return List.of(a.get(30, java.util.concurrent.TimeUnit.SECONDS), b.get(30, java.util.concurrent.TimeUnit.SECONDS));
+        } finally {
+            pool.shutdownNow();
+            org.mockito.Mockito.reset(auditService);
+        }
+    }
+
+    private int historyCount(long parcelId, String status) {
+        return jdbc.queryForObject("select count(*) from delivery_history where parcel_id = ? and status = ?",
+                Integer.class, parcelId, status);
+    }
+
+    @Test
+    void simultaneousDeliveredAndFailedOnlyOneWins() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+
+        List<Integer> statuses = raceTwoRequests(500,
+                post("/rider/parcels/101/status").param("status", "DELIVERED").with(rider()).with(csrf()),
+                post("/rider/parcels/101/status").param("status", "FAILED").param("remarks", "Nobody home")
+                        .with(rider()).with(csrf()));
+
+        assertThat(statuses).allMatch(s -> s < 500);
+        int delivered = historyCount(101, "DELIVERED");
+        int failed = historyCount(101, "FAILED");
+        assertThat(delivered + failed).as("history rows for the two competing updates").isEqualTo(1);
+        assertThat(statusOf(101)).isEqualTo(delivered == 1 ? "DELIVERED" : "FAILED");
+    }
+
+    @Test
+    void doubleClickedStatusUpdateIsRecordedOnce() throws Exception {
+        assign(101, riderId);
+
+        List<Integer> statuses = raceTwoRequests(500,
+                post("/rider/parcels/101/status").param("status", "OUT_FOR_DELIVERY").with(rider()).with(csrf()),
+                post("/rider/parcels/101/status").param("status", "OUT_FOR_DELIVERY").with(rider()).with(csrf()));
+
+        assertThat(statuses).allMatch(s -> s < 500);
+        assertThat(historyCount(101, "OUT_FOR_DELIVERY")).isEqualTo(1);
+    }
+
+    @Test
+    void simultaneousAssignmentsDoNotFailOrDuplicate() throws Exception {
+        List<Integer> statuses = raceTwoRequests(500,
+                post("/admin/parcels/101/assign").param("riderId", String.valueOf(riderId)).with(admin()).with(csrf()),
+                post("/admin/parcels/101/assign").param("riderId", String.valueOf(riderId)).with(admin()).with(csrf()));
+
+        assertThat(statuses).allMatch(s -> s < 500);
+        Integer rows = jdbc.queryForObject("select count(*) from parcel_assignments where parcel_id = 101", Integer.class);
+        assertThat(rows).as("the same Rider assigned twice at once").isEqualTo(1);
+        assertThat(historyCount(101, "ASSIGNED")).isEqualTo(1);
     }
 
     // ======================================================== attacks on the web layer

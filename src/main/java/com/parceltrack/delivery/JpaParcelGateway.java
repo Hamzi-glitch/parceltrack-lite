@@ -30,6 +30,12 @@ class JpaParcelGateway implements ParcelGateway {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ParcelSummary> lockForUpdate(Long parcelId) {
+        return parcels.findByIdForUpdate(parcelId).map(JpaParcelGateway::toSummary);
+    }
+
+    @Override
     public List<ParcelSummary> findByIds(Collection<Long> parcelIds) {
         if (parcelIds.isEmpty()) {
             return List.of();

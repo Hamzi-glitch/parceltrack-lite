@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
@@ -94,13 +95,15 @@ public class AssignmentService {
      * row is written, all in one transaction.
      */
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
+    // READ_COMMITTED: see updateStatus in DeliveryService.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void assign(Long parcelId, Long riderId, String adminEmail) {
         User admin = currentUsers.require(adminEmail, Role.ADMIN);
         if (parcelId == null) {
             throw new ParcelNotFoundException();
         }
-        ParcelSummary parcel = parcels.findById(parcelId).orElseThrow(ParcelNotFoundException::new);
+        // Lock first: two Admins assigning at once used to deadlock on MySQL (500) or both insert.
+        ParcelSummary parcel = parcels.lockForUpdate(parcelId).orElseThrow(ParcelNotFoundException::new);
         if (!parcel.status().isAssignable()) {
             throw new DeliveryRuleException("A delivered parcel cannot be reassigned.");
         }
