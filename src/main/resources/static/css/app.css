@@ -1,2 +1,7 @@
 /* Shared styles. Keep it small: security and function come before looks. */
 main { min-height: 60vh; }
+
+/* Hide Edge's own password eye: it appears only while typing. Our Show/Hide button replaces it. */
+input::-ms-reveal,
+input::-ms-clear { display: none; }
+.pw-mark { display: inline-block; width: 1.2em; }
