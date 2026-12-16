@@ -43,11 +43,14 @@ You need **JDK 17 or newer** and **MySQL 8**. You do not need to install Maven: 
 
 Flyway creates the tables automatically from `src/main/resources/db/migration` on startup.
 
-**No Docker/MySQL?** For a quick local look only, run on in-memory H2 with both profiles:
+**No Docker/MySQL?** For a quick local look only, run on in-memory H2 with the demo accounts:
 
 ```bash
-./mvnw spring-boot:run -Plocal-h2 -Dspring-boot.run.profiles=h2 -Dspring-boot.run.jvmArguments=-DSEED_DEMO_USERS=true
+run-h2.cmd      # Windows (or double-click it)
+./run-h2.sh     # macOS / Linux / Git Bash
 ```
+
+Both scripts run `./mvnw spring-boot:run -Plocal-h2 -Dspring-boot.run.profiles=h2 -Dspring-boot.run.jvmArguments=-DSEED_DEMO_USERS=true`. Data is wiped when the app stops.
 
 H2 is test-scoped by default so it never ships in the production jar. This mode skips Flyway, so it does not prove the MySQL schema: rerun the demo against MySQL before sign-off.
 
