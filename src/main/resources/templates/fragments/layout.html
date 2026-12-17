@@ -11,15 +11,20 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title th:text="${title} + ' | ParcelTrack Lite'">ParcelTrack Lite</title>
+    <!-- Runs before the page is drawn: picks light/dark so there is no white flash. -->
+    <script th:src="@{/js/theme.js}"></script>
     <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
-<nav th:fragment="navbar" class="navbar navbar-expand-md navbar-dark bg-dark mb-4">
+<nav th:fragment="navbar" class="navbar navbar-expand-lg pt-navbar mb-4" data-bs-theme="dark">
     <div class="container">
-        <a class="navbar-brand" th:href="@{/}">ParcelTrack Lite</a>
+        <a class="navbar-brand d-flex align-items-center" th:href="@{/}">
+            <span class="pt-brand-mark" aria-hidden="true"></span>ParcelTrack Lite
+        </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
@@ -30,24 +35,42 @@
                 <!-- Hidden links are convenience only; the server must still check every request. -->
                 <li class="nav-item" sec:authorize="hasRole('SELLER')"><a class="nav-link" th:href="@{/seller/parcels}">My parcels</a></li>
                 <li class="nav-item" sec:authorize="hasRole('RIDER')"><a class="nav-link" th:href="@{/rider/parcels}">My deliveries</a></li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/dashboard}">Admin</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/dashboard}">Dashboard</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/parcels}">Assign parcels</a></li>
             </ul>
-            <div class="d-flex align-items-center gap-2">
-                <span sec:authorize="isAuthenticated()" class="navbar-text small" sec:authentication="name">user</span>
-                <a sec:authorize="isAuthenticated()" class="btn btn-outline-light btn-sm"
-                   th:href="@{/change-password}">Change password</a>
-                <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="m-0">
-                    <button type="submit" class="btn btn-outline-light btn-sm">Log out</button>
-                </form>
-                <a sec:authorize="!isAuthenticated()" class="btn btn-outline-light btn-sm" th:href="@{/login}">Log in</a>
+            <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+                <button type="button" class="btn pt-theme-toggle" data-theme-toggle
+                        aria-label="Switch to dark mode" title="Switch to dark mode"></button>
+
+                <div sec:authorize="isAuthenticated()" class="dropdown">
+                    <button type="button" class="btn btn-outline-light btn-sm dropdown-toggle d-flex align-items-center gap-2"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                        <span class="pt-account-email" sec:authentication="name">user</span>
+                        <span sec:authorize="hasRole('SELLER')" class="badge pt-role-badge">Seller</span>
+                        <span sec:authorize="hasRole('RIDER')" class="badge pt-role-badge">Rider</span>
+                        <span sec:authorize="hasRole('ADMIN')" class="badge pt-role-badge">Admin</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/change-password}">Change password</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post" class="m-0">
+                                <button type="submit" class="dropdown-item">Log out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <a sec:authorize="!isAuthenticated()" class="btn btn-primary btn-sm" th:href="@{/login}">Log in</a>
             </div>
         </div>
     </div>
 </nav>
 
-<footer th:fragment="footer" class="container text-muted small py-4 mt-5 border-top">
+<footer th:fragment="footer" class="pt-footer container text-body-secondary small py-4 mt-5 border-top">
     ParcelTrack Lite &middot; STTCK3033 Secure Software Development &middot; Group 6
     <script th:src="@{/vendor/bootstrap/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/theme-toggle.js}"></script>
     <script th:src="@{/js/password-form.js}"></script>
 </footer>
 
