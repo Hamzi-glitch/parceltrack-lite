@@ -119,7 +119,8 @@
             return allOk;
         };
         input.addEventListener('input', checker.update);
-        input.addEventListener('blur', function () { checker.touched = true; checker.update(); });
+        // Leaving an empty field is not an error yet: it only turns red after typing or on submit.
+        input.addEventListener('blur', function () { if (input.value !== '') { checker.touched = true; } checker.update(); });
         // The browser's own 'required' check stops the submit event, so also show the rules here.
         input.addEventListener('invalid', function () { checker.touched = true; checker.submitted = true; checker.update(); });
         if (other) { other.addEventListener('input', checker.update); }
@@ -151,7 +152,8 @@
         };
         input.addEventListener('input', checker.update);
         target.addEventListener('input', checker.update);
-        input.addEventListener('blur', function () { checker.touched = true; checker.update(); });
+        // Leaving an empty field is not an error yet: it only turns red after typing or on submit.
+        input.addEventListener('blur', function () { if (input.value !== '') { checker.touched = true; } checker.update(); });
         checker.update();
         checkers.push(checker);
     }

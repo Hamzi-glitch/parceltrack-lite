@@ -24,7 +24,6 @@
     function label() {
         var dark = current() === 'dark';
         buttons.forEach(function (button) {
-            button.setAttribute('aria-pressed', dark ? 'true' : 'false');
             button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
             button.setAttribute('title', dark ? 'Switch to light mode' : 'Switch to dark mode');
         });

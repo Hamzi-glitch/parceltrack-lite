@@ -22,6 +22,9 @@
     --bs-link-hover-color-rgb: 154, 52, 18;
     --bs-focus-ring-color: rgba(249, 115, 22, .3);
 }
+/* Bootstrap sets color-scheme only for dark; without this a dark-device visitor who picks Light
+   still gets dark native dropdowns and scrollbars. */
+html[data-bs-theme=light] { color-scheme: light; }
 
 [data-bs-theme=dark] {
     --pt-page-bg: #0b1220;
@@ -202,6 +205,9 @@ html[data-bs-theme=dark] .pt-theme-toggle::before {   /* sun, in dark mode */
 [data-bs-theme=dark] .status-text-FAILED { color: #f87171; }
 
 /* ---------------------------------------------------------------- password fields */
+/* Bootstrap's green/red text is 3.8:1 on the dark card; these lighter shades are >= 6:1. */
+html[data-bs-theme=dark] .text-success { color: #4ade80 !important; }
+html[data-bs-theme=dark] .text-danger { color: #f87171 !important; }
 /* Hide Edge's own password eye: it appears only while typing. Our Show/Hide button replaces it. */
 input::-ms-reveal,
 input::-ms-clear { display: none; }

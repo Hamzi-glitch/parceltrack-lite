@@ -96,4 +96,12 @@ class LayoutIntegrationTest {
         String html = body(mvc.perform(get("/admin/dashboard").with(admin())));
         assertThat(html).contains("status-text-DELIVERED").contains("status-text-FAILED");
     }
+
+    @Test
+    void errorPagesGetThemeAndNarrowCard() throws Exception {
+        String html = mvc.perform(get("/no-such-page")).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("/js/theme.js").contains("data-theme-toggle");
+        assertThat(html).containsPattern("class=\"[^\"]*\\bpt-narrow\\b[^\"]*\"");
+    }
 }
