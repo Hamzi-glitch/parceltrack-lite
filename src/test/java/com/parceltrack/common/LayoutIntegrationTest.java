@@ -99,7 +99,7 @@ class LayoutIntegrationTest {
 
     @Test
     void errorPagesGetThemeAndNarrowCard() throws Exception {
-        String html = mvc.perform(get("/no-such-page")).andExpect(status().isNotFound())
+        String html = mvc.perform(get("/no-such-page").with(admin())).andExpect(status().isNotFound())
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("/js/theme.js").contains("data-theme-toggle");
         assertThat(html).containsPattern("class=\"[^\"]*\\bpt-narrow\\b[^\"]*\"");
