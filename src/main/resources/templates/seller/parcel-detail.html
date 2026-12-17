@@ -9,8 +9,9 @@
 
     <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
 
-    <div class="row">
+    <div class="row g-4">
         <div class="col-md-6">
+            <div class="pt-card h-100">
             <h2 class="h5">Recipient</h2>
             <dl class="row">
                 <dt class="col-sm-4">Name</dt>
@@ -22,14 +23,16 @@
                 <dt class="col-sm-4">Weight</dt>
                 <dd class="col-sm-8"><span th:text="${detail.parcel.weight}">1.00</span> kg</dd>
                 <dt class="col-sm-4">Status</dt>
-                <dd class="col-sm-8"><span class="badge text-bg-secondary" th:text="${detail.parcel.currentStatus.label}">Registered</span></dd>
+                <dd class="col-sm-8"><span class="badge status-badge" th:classappend="'status-' + ${detail.parcel.currentStatus.name()}" th:text="${detail.parcel.currentStatus.label}">Registered</span></dd>
             </dl>
             <p class="small">
                 Customers can follow this parcel without logging in at
                 <a th:href="@{/track(number=${detail.parcel.trackingNumber})}">the public tracking page</a>.
             </p>
+            </div>
         </div>
         <div class="col-md-6">
+            <div class="pt-card h-100">
             <h2 class="h5">Status history</h2>
             <ul class="list-group">
                 <li th:each="h : ${detail.history}" class="list-group-item d-flex justify-content-between">
@@ -37,6 +40,7 @@
                     <span class="text-muted" th:text="${#temporals.format(h.changedAt, 'dd MMM yyyy HH:mm')}">date</span>
                 </li>
             </ul>
+            </div>
         </div>
     </div>
 </main>

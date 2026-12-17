@@ -135,6 +135,7 @@ h1, .h1, h2, .h2, h3, .h3 { font-weight: 700; letter-spacing: -.01em; }
     margin-bottom: 1.5rem;
 }
 .pt-card > :last-child { margin-bottom: 0; }
+.pt-narrow { max-width: 40rem; }
 .card { border-radius: .9rem; box-shadow: var(--pt-card-shadow); border-color: var(--bs-border-color-translucent); }
 
 .pt-hero {

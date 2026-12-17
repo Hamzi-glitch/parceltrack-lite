@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -80,5 +81,19 @@ class LayoutIntegrationTest {
         assertThat(html).contains("aria-label=\"Account menu\"");
         assertThat(html).containsPattern("class=\"[^\"]*pt-role-badge[^\"]*\"[^>]*>\\s*Admin\\s*<");
         assertThat(html).contains("Log out").contains("href=\"/change-password\"");
+    }
+
+    @Test
+    @Sql("/m3/parcels-h2.sql")
+    void adminParcelListColoursBadgesByStatus() throws Exception {
+        String html = body(mvc.perform(get("/admin/parcels").with(admin())));
+        assertThat(html).containsPattern("class=\"[^\"]*status-badge[^\"]*status-REGISTERED");
+    }
+
+    @Test
+    @Sql("/m3/parcels-h2.sql")
+    void dashboardCountsUseStatusColours() throws Exception {
+        String html = body(mvc.perform(get("/admin/dashboard").with(admin())));
+        assertThat(html).contains("status-text-DELIVERED").contains("status-text-FAILED");
     }
 }

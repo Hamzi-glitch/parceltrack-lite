@@ -5,7 +5,7 @@
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container">
     <div class="row justify-content-center">
-        <div class="col-md-6">
+        <div class="col-md-7 col-lg-6 pt-card">
             <h1 class="h3 mb-3">Seller registration</h1>
             <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
             <form th:action="@{/register}" th:object="${registration}" method="post">

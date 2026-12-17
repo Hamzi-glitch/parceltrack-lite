@@ -8,7 +8,8 @@
 
     <p th:if="${#lists.isEmpty(parcels)}" class="text-muted">No parcels are assigned to you right now.</p>
 
-    <table th:unless="${#lists.isEmpty(parcels)}" class="table align-middle">
+    <div th:unless="${#lists.isEmpty(parcels)}" class="pt-card table-responsive">
+    <table class="table table-hover align-middle">
         <thead>
         <tr><th>Tracking number</th><th>Recipient</th><th>Address</th><th>Status</th><th>Assigned</th><th></th></tr>
         </thead>
@@ -17,12 +18,13 @@
             <td class="font-monospace" th:text="${a.parcel.trackingNumber}">PT-XXXX</td>
             <td th:text="${a.parcel.recipientName}">Name</td>
             <td th:text="${a.parcel.recipientAddress}">Address</td>
-            <td><span class="badge text-bg-secondary" th:text="${a.parcel.status.label}">Assigned</span></td>
+            <td><span class="badge status-badge" th:classappend="'status-' + ${a.parcel.status.name()}" th:text="${a.parcel.status.label}">Assigned</span></td>
             <td th:text="${#temporals.format(a.assignedAt, 'dd MMM yyyy HH:mm')}">date</td>
             <td><a th:href="@{/rider/parcels/{id}(id=${a.parcel.id})}" class="btn btn-sm btn-outline-primary">Open</a></td>
         </tr>
         </tbody>
     </table>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

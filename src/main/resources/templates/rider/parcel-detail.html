@@ -17,7 +17,7 @@
                     <h2 class="h5">Delivery details</h2>
                     <dl class="row mb-0">
                         <dt class="col-sm-4">Status</dt>
-                        <dd class="col-sm-8"><span class="badge text-bg-secondary" th:text="${p.status.label}">Assigned</span></dd>
+                        <dd class="col-sm-8"><span class="badge status-badge" th:classappend="'status-' + ${p.status.name()}" th:text="${p.status.label}">Assigned</span></dd>
                         <dt class="col-sm-4">Recipient</dt>
                         <dd class="col-sm-8" th:text="${p.recipientName}">Name</dd>
                         <dt class="col-sm-4">Phone</dt>
@@ -68,6 +68,7 @@
         </div>
 
         <div class="col-md-6">
+            <div class="pt-card">
             <h2 class="h5">History</h2>
             <p th:if="${#lists.isEmpty(detail.history)}" class="text-muted">No status changes yet.</p>
             <ul class="list-group" th:unless="${#lists.isEmpty(detail.history)}">
@@ -80,6 +81,7 @@
                     <div class="small" th:if="${h.remarks}" th:text="${h.remarks}">Remarks</div>
                 </li>
             </ul>
+            </div>
         </div>
     </div>
 </main>

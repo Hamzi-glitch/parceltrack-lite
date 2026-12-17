@@ -263,6 +263,17 @@ class ParcelModuleIntegrationTest {
     // ======================================================== public tracking
 
     @Test
+    void publicTrackingBadgeCarriesStatusClass() throws Exception {
+        register(seller(), "Badge Recipient", "0198765432", "1 Badge Lane", WEIGHT);
+        String trackingNumber = (String) onlyParcelOf(sellerId).get("tracking_number");
+
+        String html = body(mvc.perform(get("/track").param("number", trackingNumber))
+                .andExpect(status().isOk()));
+
+        assertThat(html).contains("status-REGISTERED");
+    }
+
+    @Test
     void publicTrackingShowsStatusHistoryButNeverRecipientDetails() throws Exception {
         register(seller(), "Hidden Recipient", "0198765432", "99 Secret Lane", WEIGHT);
         String trackingNumber = (String) onlyParcelOf(sellerId).get("tracking_number");

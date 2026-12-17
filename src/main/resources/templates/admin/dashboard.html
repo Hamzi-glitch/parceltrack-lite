@@ -4,7 +4,7 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container">
-    <h1 class="h3 mb-3">Admin dashboard</h1>
+    <h1 class="h3 mb-3">Dashboard</h1>
     <div th:if="${param.created}" class="alert alert-success">Rider account created.</div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
@@ -18,18 +18,17 @@
         </div>
         <div class="row g-3">
             <div class="col-6 col-md" th:each="entry : ${statusCounts}">
-                <div class="card text-center h-100">
-                    <div class="card-body">
-                        <div class="display-6" th:text="${entry.value}">0</div>
-                        <div class="text-muted small" th:text="${entry.key.label}">Status</div>
-                    </div>
+                <div class="pt-card pt-stat h-100 mb-0">
+                    <div class="pt-stat-count" th:classappend="'status-text-' + ${entry.key.name()}"
+                         th:text="${entry.value}">0</div>
+                    <div class="text-body-secondary small" th:text="${entry.key.label}">Status</div>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- M3: newest audit events from every module (audit_logs). No recipient data is shown. -->
-    <section th:if="${recentActivity != null}" class="mb-4">
+    <section th:if="${recentActivity != null}" class="pt-card">
         <h2 class="h5">Recent activity</h2>
         <p th:if="${#lists.isEmpty(recentActivity)}" class="text-muted">No activity recorded yet.</p>
         <div th:unless="${#lists.isEmpty(recentActivity)}" class="table-responsive">
@@ -48,7 +47,7 @@
     </section>
 
     <!-- M3: newest proof-of-delivery photos, each linked to the Admin-only proof endpoint. -->
-    <section th:if="${recentProofs != null}" class="mb-4">
+    <section th:if="${recentProofs != null}" class="pt-card">
         <h2 class="h5">Proof of delivery</h2>
         <p th:if="${#lists.isEmpty(recentProofs)}" class="text-muted">No proof-of-delivery photos yet.</p>
         <div th:unless="${#lists.isEmpty(recentProofs)}" class="table-responsive">
@@ -67,8 +66,8 @@
         </div>
     </section>
 
-    <div class="card mb-4">
-        <div class="card-body">
+    <div class="pt-card">
+        <div>
             <h2 class="h5">Create Rider account</h2>
             <form th:action="@{/admin/riders}" th:object="${rider}" method="post">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -92,8 +91,10 @@
         </div>
     </div>
 
+    <section class="pt-card">
     <h2 class="h5">Rider accounts</h2>
-    <table class="table">
+    <div class="table-responsive">
+    <table class="table table-hover align-middle">
         <thead><tr><th>Name</th><th>Email</th><th>Status</th></tr></thead>
         <tbody>
         <tr th:each="rider : ${riders}">
@@ -103,7 +104,8 @@
         </tr>
         </tbody>
     </table>
-    <a th:href="@{/change-password}" class="btn btn-outline-primary">Change password</a>
+    </div>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

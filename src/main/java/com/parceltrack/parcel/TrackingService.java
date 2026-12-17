@@ -18,7 +18,7 @@ import java.util.Optional;
 public class TrackingService {
 
     /** What the public tracking page may show. */
-    public record TrackingView(String trackingNumber, String statusLabel, List<TrackingEvent> events) {
+    public record TrackingView(String trackingNumber, String statusLabel, String statusCode, List<TrackingEvent> events) {
     }
 
     public record TrackingEvent(String statusLabel, LocalDateTime changedAt) {
@@ -51,7 +51,8 @@ public class TrackingService {
                 // Parcels created without a history row still show where they stand.
                 events = List.of(new TrackingEvent(parcel.getCurrentStatus().getLabel(), parcel.getCreatedAt()));
             }
-            return new TrackingView(parcel.getTrackingNumber(), parcel.getCurrentStatus().getLabel(), events);
+            return new TrackingView(parcel.getTrackingNumber(), parcel.getCurrentStatus().getLabel(),
+                    parcel.getCurrentStatus().name(), events);
         });
     }
 

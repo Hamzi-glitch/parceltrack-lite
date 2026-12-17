@@ -5,10 +5,46 @@
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container">
-    <h1 class="h3">ParcelTrack Lite</h1>
-    <p class="lead">Secure parcel registration, delivery and public tracking.</p>
-    <a class="btn btn-primary" th:href="@{/track}">Track a parcel</a>
-    <a sec:authorize="!isAuthenticated()" class="btn btn-outline-primary" th:href="@{/register}">Register as seller</a>
+    <section class="pt-hero">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6">
+                <h1 class="display-6 fw-bold mb-2">ParcelTrack Lite</h1>
+                <p class="lead mb-0">Secure parcel registration, delivery and public tracking.</p>
+            </div>
+            <div class="col-lg-6">
+                <!-- Same plain GET form as the tracking page: no login or CSRF token needed. -->
+                <form th:action="@{/track}" method="get" class="d-flex gap-2">
+                    <label for="heroNumber" class="visually-hidden">Tracking number</label>
+                    <input id="heroNumber" name="number" class="form-control form-control-lg font-monospace"
+                           autocomplete="off" placeholder="PT-XXXX-XXXX-XXXX">
+                    <button type="submit" class="btn btn-primary btn-lg">Track</button>
+                </form>
+            </div>
+        </div>
+    </section>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="pt-card h-100">
+                <h2 class="h6 fw-bold">Sellers</h2>
+                <p class="text-body-secondary small mb-0">Register parcels and follow your own deliveries.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="pt-card h-100">
+                <h2 class="h6 fw-bold">Riders</h2>
+                <p class="text-body-secondary small mb-0">See assigned parcels, update status and upload proof.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="pt-card h-100">
+                <h2 class="h6 fw-bold">Customers</h2>
+                <p class="text-body-secondary small mb-0">Track a parcel by its number. No login, no personal details shown.</p>
+            </div>
+        </div>
+    </div>
+    <div sec:authorize="!isAuthenticated()" class="text-center mt-2">
+        <a class="btn btn-outline-primary" th:href="@{/register}">Register as seller</a>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
