@@ -5,18 +5,19 @@
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 <main class="container">
     <div class="row justify-content-center">
-        <div class="col-md-7">
+        <div class="col-md-8 col-lg-7">
+            <div class="pt-card">
             <h1 class="h3 mb-3">Track a parcel</h1>
 
             <!-- A plain GET form, so no login or CSRF token is needed. -->
             <form th:action="@{/track}" method="get" class="row g-2 mb-4">
                 <div class="col">
                     <label for="number" class="visually-hidden">Tracking number</label>
-                    <input id="number" name="number" class="form-control font-monospace" autocomplete="off"
+                    <input id="number" name="number" class="form-control form-control-lg font-monospace" autocomplete="off"
                            placeholder="PT-XXXX-XXXX-XXXX">
                 </div>
                 <div class="col-auto">
-                    <button type="submit" class="btn btn-primary">Track</button>
+                    <button type="submit" class="btn btn-primary btn-lg">Track</button>
                 </div>
             </form>
 
@@ -34,7 +35,8 @@
             <div th:if="${view}">
                 <h2 class="h5">
                     <span class="font-monospace" th:text="${view.trackingNumber}">PT-XXXX-XXXX-XXXX</span>
-                    <span class="badge text-bg-primary ms-2" th:text="${view.statusLabel}">Registered</span>
+                    <span class="badge status-badge ms-2" th:classappend="'status-' + ${view.statusCode}"
+                          th:text="${view.statusLabel}">Registered</span>
                 </h2>
                 <ul class="list-group mt-3">
                     <li th:each="e : ${view.events}" class="list-group-item d-flex justify-content-between">
@@ -42,6 +44,7 @@
                         <span class="text-muted" th:text="${#temporals.format(e.changedAt, 'dd MMM yyyy HH:mm')}">date</span>
                     </li>
                 </ul>
+            </div>
             </div>
         </div>
     </div>

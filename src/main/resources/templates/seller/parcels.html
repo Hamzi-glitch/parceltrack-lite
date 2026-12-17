@@ -10,7 +10,7 @@
     </div>
 
     <!-- Search only looks inside this Seller's own parcels (checked on the server). -->
-    <form th:action="@{/seller/parcels}" method="get" class="row g-2 mb-4">
+    <form th:action="@{/seller/parcels}" method="get" class="row g-2 mb-3">
         <div class="col-md-6">
             <label for="q" class="visually-hidden">Search</label>
             <input id="q" name="q" type="search" class="form-control"
@@ -27,7 +27,8 @@
         <span th:unless="${#strings.isEmpty(q)}">No parcels match your search.</span>
     </p>
 
-    <table th:unless="${#lists.isEmpty(parcels)}" class="table align-middle">
+    <div th:unless="${#lists.isEmpty(parcels)}" class="pt-card table-responsive">
+    <table class="table table-hover align-middle">
         <thead>
         <tr><th>Tracking number</th><th>Recipient</th><th>Weight (kg)</th><th>Status</th><th>Registered</th><th></th></tr>
         </thead>
@@ -36,12 +37,13 @@
             <td class="font-monospace" th:text="${p.trackingNumber}">PT-XXXX-XXXX-XXXX</td>
             <td th:text="${p.recipientName}">Name</td>
             <td th:text="${p.weight}">1.00</td>
-            <td><span class="badge text-bg-secondary" th:text="${p.currentStatus.label}">Registered</span></td>
+            <td><span class="badge status-badge" th:classappend="'status-' + ${p.currentStatus.name()}" th:text="${p.currentStatus.label}">Registered</span></td>
             <td th:text="${#temporals.format(p.createdAt, 'dd MMM yyyy HH:mm')}">date</td>
             <td><a th:href="@{/seller/parcels/{id}(id=${p.id})}" class="btn btn-sm btn-outline-primary">Open</a></td>
         </tr>
         </tbody>
     </table>
+    </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

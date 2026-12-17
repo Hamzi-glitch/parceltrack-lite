@@ -2,6 +2,8 @@ import { expect, test, Page } from '@playwright/test';
 import { DEMO_ACCOUNTS, loginAs } from './auth';
 
 async function logout(page: Page) {
+  // Log out sits in the account menu in the header.
+  await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login\?logout/);
 }
