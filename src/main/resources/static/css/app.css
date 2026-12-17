@@ -1,6 +1,190 @@
-/* Shared styles. Keep it small: security and function come before looks. */
-main { min-height: 60vh; }
+/* ParcelTrack Lite — "Courier brand" theme, light and dark.
+   Bootstrap 5.3 colour modes do the heavy lifting (data-bs-theme on <html>, set by js/theme.js);
+   this file only adds brand colours, cards and status badges. No web fonts, no external assets.
+   Every text/background pair below was checked for at least 4.5:1 contrast. */
 
+/* ---------------------------------------------------------------- brand tokens */
+:root,
+[data-bs-theme=light] {
+    --pt-navy: #0f2547;
+    --pt-navy-2: #1b3a6b;
+    --pt-orange: #f97316;          /* decorative accent only (borders, marks) */
+    --pt-orange-strong: #c2410c;   /* buttons and links: white text 5.2:1 */
+    --pt-orange-hover: #9a3412;
+    --pt-page-bg: #f4f6fb;
+    --pt-card-shadow: 0 1px 2px rgba(15, 37, 71, .06), 0 6px 18px rgba(15, 37, 71, .07);
+
+    --bs-primary: #c2410c;
+    --bs-primary-rgb: 194, 65, 12;
+    --bs-link-color: #c2410c;
+    --bs-link-color-rgb: 194, 65, 12;
+    --bs-link-hover-color: #9a3412;
+    --bs-link-hover-color-rgb: 154, 52, 18;
+    --bs-focus-ring-color: rgba(249, 115, 22, .3);
+}
+
+[data-bs-theme=dark] {
+    --pt-page-bg: #0b1220;
+    --pt-card-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .35);
+
+    --bs-body-bg: #111a2e;          /* cards, inputs and tables share the card surface */
+    --bs-body-bg-rgb: 17, 26, 46;
+    --bs-tertiary-bg: #16213a;
+    --bs-tertiary-bg-rgb: 22, 33, 58;
+    --bs-border-color: #26324d;
+    --bs-primary: #fb923c;
+    --bs-primary-rgb: 251, 146, 60;
+    --bs-link-color: #fdba74;
+    --bs-link-color-rgb: 253, 186, 116;
+    --bs-link-hover-color: #fed7aa;
+    --bs-link-hover-color-rgb: 254, 215, 170;
+}
+
+body {
+    background-color: var(--pt-page-bg);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+main { flex: 1 0 auto; min-height: 60vh; }
+h1, .h1, h2, .h2, h3, .h3 { font-weight: 700; letter-spacing: -.01em; }
+
+/* ---------------------------------------------------------------- buttons */
+.btn-primary {
+    --bs-btn-bg: var(--pt-orange-strong);
+    --bs-btn-border-color: var(--pt-orange-strong);
+    --bs-btn-hover-bg: var(--pt-orange-hover);
+    --bs-btn-hover-border-color: var(--pt-orange-hover);
+    --bs-btn-active-bg: var(--pt-orange-hover);
+    --bs-btn-active-border-color: var(--pt-orange-hover);
+    --bs-btn-disabled-bg: var(--pt-orange-strong);
+    --bs-btn-disabled-border-color: var(--pt-orange-strong);
+    --bs-btn-focus-shadow-rgb: 249, 115, 22;
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+    --bs-btn-disabled-color: #fff;
+    font-weight: 600;
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--pt-orange-strong);
+    --bs-btn-border-color: var(--pt-orange-strong);
+    --bs-btn-hover-bg: var(--pt-orange-strong);
+    --bs-btn-hover-border-color: var(--pt-orange-strong);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--pt-orange-hover);
+    --bs-btn-active-border-color: var(--pt-orange-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-focus-shadow-rgb: 249, 115, 22;
+}
+[data-bs-theme=dark] .btn-outline-primary { --bs-btn-color: #fdba74; --bs-btn-border-color: #fb923c; }
+
+/* ---------------------------------------------------------------- header */
+.pt-navbar {
+    background: linear-gradient(90deg, var(--pt-navy), var(--pt-navy-2));
+    border-bottom: 3px solid var(--pt-orange);
+    box-shadow: 0 2px 10px rgba(15, 37, 71, .25);
+}
+.pt-navbar .navbar-brand { font-weight: 700; letter-spacing: .01em; }
+.pt-brand-mark {
+    display: inline-block;
+    width: .8em;
+    height: .8em;
+    margin-right: .5em;
+    border-radius: .2em;
+    background: var(--pt-orange);
+    transform: rotate(45deg) translateY(-.1em);
+}
+.pt-navbar .nav-link { font-weight: 500; }
+.pt-navbar .nav-link.active { color: #fff; box-shadow: inset 0 -2px 0 var(--pt-orange); }
+.pt-role-badge { background: var(--pt-orange); color: var(--pt-navy); font-weight: 700; }
+.pt-account-email {
+    display: inline-block;
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+/* Light/dark toggle: a CSS-only glyph, no icon font. Shows the mode you would switch to. */
+.pt-theme-toggle {
+    --bs-btn-color: #fff;
+    --bs-btn-border-color: rgba(255, 255, 255, .35);
+    --bs-btn-hover-color: var(--pt-navy);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: #fff;
+    --bs-btn-active-color: var(--pt-navy);
+    --bs-btn-active-bg: #fff;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    line-height: 1;
+    font-size: 1.05rem;
+}
+.pt-theme-toggle::before { content: "\263E"; }                       /* moon, in light mode */
+[data-bs-theme=dark] .pt-theme-toggle::before { content: "\2600"; }  /* sun, in dark mode */
+
+/* ---------------------------------------------------------------- surfaces */
+.pt-card {
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: .9rem;
+    box-shadow: var(--pt-card-shadow);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.pt-card > :last-child { margin-bottom: 0; }
+.card { border-radius: .9rem; box-shadow: var(--pt-card-shadow); border-color: var(--bs-border-color-translucent); }
+
+.pt-hero {
+    background:
+        radial-gradient(circle at 85% 20%, rgba(249, 115, 22, .35), transparent 45%),
+        linear-gradient(135deg, var(--pt-navy), var(--pt-navy-2));
+    color: #fff;
+    border-radius: 1.2rem;
+    padding: 3rem 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--pt-card-shadow);
+}
+.pt-hero .lead { color: rgba(255, 255, 255, .88); }
+
+.pt-stat { text-align: center; }
+.pt-stat-count { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+
+.table > thead th {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------------------------------------------------------------- forms */
+/* Placeholders read as examples, not typed text (e.g. PT-XXXX-XXXX-XXXX). */
+.form-control::placeholder { color: var(--bs-secondary-color); opacity: .6; }
+
+/* ---------------------------------------------------------------- status colours */
+/* Base is grey, so a status without its own class is still readable. */
+.status-badge { background-color: #5b6478; color: #fff; font-weight: 600; }
+.status-badge.status-REGISTERED { background-color: #5b6478; color: #fff; }
+.status-badge.status-ASSIGNED { background-color: #1d4ed8; color: #fff; }
+.status-badge.status-OUT_FOR_DELIVERY { background-color: #fbbf24; color: #3b2a00; }
+.status-badge.status-DELIVERED { background-color: #15803d; color: #fff; }
+.status-badge.status-FAILED { background-color: #b91c1c; color: #fff; }
+
+/* Dashboard counts: the number takes the status colour. */
+.status-text-REGISTERED { color: #5b6478; }
+.status-text-ASSIGNED { color: #1d4ed8; }
+.status-text-OUT_FOR_DELIVERY { color: #b45309; }
+.status-text-DELIVERED { color: #15803d; }
+.status-text-FAILED { color: #b91c1c; }
+[data-bs-theme=dark] .status-text-REGISTERED { color: #aab3c5; }
+[data-bs-theme=dark] .status-text-ASSIGNED { color: #93b4ff; }
+[data-bs-theme=dark] .status-text-OUT_FOR_DELIVERY { color: #fbbf24; }
+[data-bs-theme=dark] .status-text-DELIVERED { color: #4ade80; }
+[data-bs-theme=dark] .status-text-FAILED { color: #f87171; }
+
+/* ---------------------------------------------------------------- password fields */
 /* Hide Edge's own password eye: it appears only while typing. Our Show/Hide button replaces it. */
 input::-ms-reveal,
 input::-ms-clear { display: none; }
