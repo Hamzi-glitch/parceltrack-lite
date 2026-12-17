@@ -94,6 +94,7 @@
         var list = document.createElement('ul');
         list.className = 'list-unstyled small mt-1 mb-0 pw-rules';
         list.id = input.id + 'Rules';
+        list.hidden = true; // shown once the user starts typing (or submits), not before
         input.setAttribute('aria-describedby', list.id);
         var items = rules.map(function (rule) {
             var li = makeLine('li', rule.text);
@@ -106,6 +107,8 @@
         checker.update = function () {
             var v = input.value;
             var started = checker.touched || v !== '';
+            // Shown after the first character, or when the form is submitted; then it stays visible.
+            if (v !== '' || checker.submitted) { list.hidden = false; }
             var allOk = true;
             rules.forEach(function (rule, i) {
                 var ok = v !== '' && rule.test(v);
@@ -161,6 +164,7 @@
             checkers.forEach(function (c) {
                 if (c.input.form !== form) { return; }
                 c.touched = true;
+                c.submitted = true;
                 if (!c.update() && !firstBad) { firstBad = c.input; }
             });
             if (firstBad) {
