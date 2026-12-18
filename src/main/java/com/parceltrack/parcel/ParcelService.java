@@ -29,6 +29,8 @@ public class ParcelService {
 
     static final int MAX_SEARCH_LENGTH = 100;
     private static final int MAX_TRACKING_NUMBER_ATTEMPTS = 5;
+    /** Fixed country code in front of the number the Seller types (Malaysian mobiles only). */
+    static final String MALAYSIA_PREFIX = "+60";
     private static final char LIKE_ESCAPE = '!';
 
     /** A parcel with its status history, for the Seller's detail page. */
@@ -61,7 +63,8 @@ public class ParcelService {
     public Parcel register(String sellerEmail, ParcelForm form) {
         User seller = requireSeller(sellerEmail);
         String name = form.getRecipientName().trim();
-        String phone = form.getRecipientPhone().trim();
+        // The form holds only the digits after +60 (validated by ParcelForm).
+        String phone = MALAYSIA_PREFIX + form.getRecipientPhone().trim();
         String address = form.getRecipientAddress().trim();
 
         for (int attempt = 1; attempt <= MAX_TRACKING_NUMBER_ATTEMPTS; attempt++) {

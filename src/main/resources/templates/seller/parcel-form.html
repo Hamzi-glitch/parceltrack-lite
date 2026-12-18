@@ -19,8 +19,16 @@
                 </div>
                 <div class="mb-3">
                     <label for="recipientPhone" class="form-label">Recipient phone</label>
-                    <input id="recipientPhone" th:field="*{recipientPhone}" type="tel" class="form-control"
-                           placeholder="0123456789 or +60123456789" autocomplete="off">
+                    <!-- +60 is fixed: the Seller types only the rest, starting with 1. The server checks it again. -->
+                    <div class="input-group">
+                        <span class="input-group-text" id="phonePrefix">+60</span>
+                        <input id="recipientPhone" th:field="*{recipientPhone}" type="tel" class="form-control"
+                               inputmode="numeric" pattern="1[0-9]{8,9}" maxlength="10"
+                               placeholder="123456789" autocomplete="off"
+                               aria-describedby="phonePrefix phoneHelp"
+                               title="Start with 1, 9 or 10 digits, for example 123456789">
+                    </div>
+                    <div id="phoneHelp" class="form-text">Malaysian mobile number without the leading 0, for example 123456789.</div>
                     <div th:errors="*{recipientPhone}" class="text-danger small"></div>
                 </div>
                 <div class="mb-3">

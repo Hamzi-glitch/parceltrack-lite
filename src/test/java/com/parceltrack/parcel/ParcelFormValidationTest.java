@@ -33,7 +33,7 @@ class ParcelFormValidationTest {
     private static ParcelForm valid() {
         ParcelForm form = new ParcelForm();
         form.setRecipientName("Test Recipient");
-        form.setRecipientPhone("0123456789");
+        form.setRecipientPhone("123456789");
         form.setRecipientAddress("1 Test Street, Test Town");
         form.setWeight(new BigDecimal("1.50"));
         return form;
@@ -51,14 +51,18 @@ class ParcelFormValidationTest {
     }
 
     @Test
-    void internationalPhoneWithPlusIsAccepted() {
-        ParcelForm form = valid();
-        form.setRecipientPhone("+60123456789");
-        assertThat(violationsOn(form, "recipientPhone")).isZero();
+    void malaysianMobileAfterPlus60IsAccepted() {
+        for (String phone : new String[] {"123456789", "1123456789", "198765432"}) {
+            ParcelForm form = valid();
+            form.setRecipientPhone(phone);
+            assertThat(violationsOn(form, "recipientPhone")).as(phone).isZero();
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "abc", "12345", "0123 456 789", "01234567890123456", "012345678a", "<script>", "0123456789\n"})
+    // The form holds only the part after the fixed +60: it must start with 1 and be 9 or 10 digits.
+    @ValueSource(strings = {"", "   ", "abc", "12345", "12345678", "11234567890", "0123456789", "+60123456789",
+            "60123456789", "223456789", "123 456 789", "12345678a", "<script>", "123456789\n"})
     void invalidPhonesAreRejected(String phone) {
         ParcelForm form = valid();
         form.setRecipientPhone(phone);
