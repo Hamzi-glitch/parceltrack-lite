@@ -5,7 +5,7 @@ import com.parceltrack.user.UserRepository;
 import com.parceltrack.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -99,14 +99,15 @@ class OversizeUploadRealServerTest {
      * rejects it before reading the body; 8 MB is a typical phone photo. In every case the Rider
      * must get the redirect, not a connection reset because Tomcat refused to read the rest.
      */
-    @ParameterizedTest(name = "{0} byte upload")
-    @ValueSource(ints = {2_500_000, 3_200_000, 8_000_000})
-    void oversizeProofUploadRedirectsBackWithAFriendlyMessage(int fileSize) throws Exception {
+    @ParameterizedTest(name = "{0} byte upload to {1}")
+    @CsvSource({"2500000, proof", "3200000, proof", "8000000, proof",
+                "2500000, status", "3200000, status", "8000000, status"})
+    void oversizeProofUploadRedirectsBackWithAFriendlyMessage(int fileSize, String action) throws Exception {
         loginAsRider();
         String csrf = csrfFrom("/rider/parcels");
         String boundary = "----m3test" + System.nanoTime();
 
-        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(url("/rider/parcels/101/proof")))
+        HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(url("/rider/parcels/101/" + action)))
                         .header("Content-Type", "multipart/form-data; boundary=" + boundary)
                         .POST(HttpRequest.BodyPublishers.ofByteArray(multipart(boundary, csrf, fileSize)))
                         .build(),

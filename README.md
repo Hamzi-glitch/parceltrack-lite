@@ -72,7 +72,7 @@ After seeding, use `Change password` immediately after login. The demo passwords
 2. Log in as the Seller, change the initial password, and register a parcel with synthetic recipient data.
 3. Open the created parcel and record its tracking number.
 4. Log out and log in as the Admin. Change the initial password, open `Assign parcels to Riders`, and assign the parcel to the demo Rider.
-5. Log out and log in as the Rider. Change the initial password, open `My deliveries`, and set the parcel to `Out for delivery`, then `Delivered`.
+5. Log out and log in as the Rider. Change the initial password, open `My deliveries`, and set the parcel to `Out for delivery`, then `Delivered` with a proof-of-delivery photo (JPG or PNG, up to 2 MB; it can be removed until you click `Confirm delivered`).
 6. Log out and repeat the rejected actions:
    - Seller opens `/admin/dashboard` and receives `403 Forbidden`;
    - Rider opens `/seller/parcels` and receives `403 Forbidden`;

@@ -237,6 +237,10 @@ public class FileStorageService {
     }
 
     private String tooLargeMessage() {
-        return "The photo must be " + (maxBytes / (1024 * 1024)) + " MB or smaller.";
+        long mb = 1024 * 1024;
+        String limit = maxBytes >= mb && maxBytes % mb == 0
+                ? (maxBytes / mb) + " MB"
+                : Math.max(1, maxBytes / 1024) + " KB";
+        return "The photo is too large: the limit is " + limit + ". Please choose a smaller photo.";
     }
 }

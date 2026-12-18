@@ -16,6 +16,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.io.IOException;
@@ -121,8 +122,17 @@ class DeliveryModuleIntegrationTest {
                 .andExpect(flash().attribute("success", "Parcel assigned."));
     }
 
+    private static MockMultipartFile doorPhoto() throws IOException {
+        return new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(30, 30));
+    }
+
+    /** As the Rider's form sends it: multipart, with a proof photo when the new status is Delivered. */
     private void riderSets(long parcelId, String newStatus, String remarks) throws Exception {
-        mvc.perform(post("/rider/parcels/{id}/status", parcelId).param("status", newStatus)
+        MockMultipartHttpServletRequestBuilder request = multipart("/rider/parcels/{id}/status", parcelId);
+        if ("DELIVERED".equals(newStatus)) {
+            request.file(doorPhoto());
+        }
+        mvc.perform(request.param("status", newStatus)
                         .param("remarks", remarks == null ? "" : remarks)
                         .with(rider()).with(csrf()))
                 .andExpect(redirectedUrl("/rider/parcels/" + parcelId))
@@ -133,6 +143,16 @@ class DeliveryModuleIntegrationTest {
         assign(parcelId, riderId);
         riderSets(parcelId, "OUT_FOR_DELIVERY", null);
         riderSets(parcelId, "DELIVERED", null);
+    }
+
+    /**
+     * A parcel marked Delivered before the photo became part of that step: Delivered, no proof.
+     * Only the old separate upload form applies to it.
+     */
+    private void deliveredWithoutProof(long parcelId) throws Exception {
+        assign(parcelId, riderId);
+        riderSets(parcelId, "OUT_FOR_DELIVERY", null);
+        jdbc.update("update parcels set current_status = 'DELIVERED' where id = ?", parcelId);
     }
 
     private long uploadedFileCount() throws IOException {
@@ -346,7 +366,8 @@ class DeliveryModuleIntegrationTest {
         riderSets(101, "OUT_FOR_DELIVERY", null);
 
         List<Integer> statuses = raceTwoRequests(500,
-                post("/rider/parcels/101/status").param("status", "DELIVERED").with(rider()).with(csrf()),
+                multipart("/rider/parcels/101/status").file(doorPhoto()).param("status", "DELIVERED")
+                        .with(rider()).with(csrf()),
                 post("/rider/parcels/101/status").param("status", "FAILED").param("remarks", "Nobody home")
                         .with(rider()).with(csrf()));
 
@@ -466,7 +487,7 @@ class DeliveryModuleIntegrationTest {
 
     @Test
     void riderUploadsOneProofAfterDeliveryAndOnlyAuthorizedUsersCanView() throws Exception {
-        deliverToRider(101);
+        deliveredWithoutProof(101);
         MockMultipartFile photo = new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(30, 30));
 
         mvc.perform(multipart("/rider/parcels/101/proof").file(photo).with(rider()).with(csrf()))
@@ -495,10 +516,7 @@ class DeliveryModuleIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("No proof-of-delivery photos yet.")));
 
-        deliverToRider(101);
-        MockMultipartFile photo = new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(30, 30));
-        mvc.perform(multipart("/rider/parcels/101/proof").file(photo).with(rider()).with(csrf()))
-                .andExpect(flash().attributeExists("success"));
+        deliverToRider(101); // Delivered together with its photo
 
         mvc.perform(get("/admin/dashboard").with(admin()))
                 .andExpect(status().isOk())
@@ -512,7 +530,7 @@ class DeliveryModuleIntegrationTest {
 
     @Test
     void maliciousUploadsAreRejectedThroughTheWebLayer() throws Exception {
-        deliverToRider(101);
+        deliveredWithoutProof(101);
         long before = uploadedFileCount();
 
         MockMultipartFile[] attacks = {
@@ -556,7 +574,7 @@ class DeliveryModuleIntegrationTest {
 
     @Test
     void fileStorageFailureShowsGenericErrorAndSavesNothing() throws Exception {
-        deliverToRider(101);
+        deliveredWithoutProof(101);
         doThrow(new FileStorageException("disk full", null)).when(fileStorage).storeProofPhoto(any());
 
         mvc.perform(multipart("/rider/parcels/101/proof")
@@ -568,7 +586,7 @@ class DeliveryModuleIntegrationTest {
 
     @Test
     void databaseFailureAfterFileSaveDeletesTheFile() throws Exception {
-        deliverToRider(101);
+        deliveredWithoutProof(101);
         long before = uploadedFileCount();
         doThrow(new DataAccessResourceFailureException("simulated database failure"))
                 .when(proofRepository).saveAndFlush(any(DeliveryProof.class));
@@ -580,5 +598,122 @@ class DeliveryModuleIntegrationTest {
 
         assertThat(proofCount(101)).isZero();
         assertThat(uploadedFileCount()).isEqualTo(before);
+    }
+
+    // ======================================================== Delivered together with its photo
+
+    @Test
+    void deliveredWithPhotoSavesStatusHistoryAndProofTogether() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+
+        mvc.perform(multipart("/rider/parcels/101/status").file(doorPhoto()).param("status", "DELIVERED")
+                        .with(rider()).with(csrf()))
+                .andExpect(redirectedUrl("/rider/parcels/101"))
+                .andExpect(flash().attribute("success", "Marked as Delivered. Proof-of-delivery photo saved."));
+
+        assertThat(statusOf(101)).isEqualTo("DELIVERED");
+        assertThat(historyCount(101, "DELIVERED")).isEqualTo(1);
+        assertThat(proofCount(101)).isEqualTo(1);
+        // Once saved it cannot be replaced, through either form.
+        mvc.perform(multipart("/rider/parcels/101/proof").file(doorPhoto()).with(rider()).with(csrf()))
+                .andExpect(flash().attribute("error", containsString("already been uploaded")));
+        assertThat(proofCount(101)).isEqualTo(1);
+    }
+
+    @Test
+    void deliveredWithoutPhotoIsRefusedAndNothingChanges() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+
+        mvc.perform(post("/rider/parcels/101/status").param("status", "DELIVERED").with(rider()).with(csrf()))
+                .andExpect(flash().attribute("error",
+                        "Please attach a proof-of-delivery photo to mark the parcel Delivered."));
+        mvc.perform(multipart("/rider/parcels/101/status")
+                        .file(new MockMultipartFile("photo", "", "application/octet-stream", new byte[0]))
+                        .param("status", "DELIVERED").with(rider()).with(csrf()))
+                .andExpect(flash().attribute("error", containsString("attach a proof-of-delivery photo")));
+
+        assertThat(statusOf(101)).isEqualTo("OUT_FOR_DELIVERY");
+        assertThat(historyCount(101, "DELIVERED")).isZero();
+        assertThat(proofCount(101)).isZero();
+    }
+
+    @Test
+    void badPhotoOnDeliveredLeavesTheParcelOutForDeliveryAndNoFile() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+        long before = uploadedFileCount();
+
+        MockMultipartFile[] attacks = {
+                new MockMultipartFile("photo", "shell.php", "application/x-php", "<?php system($_GET['c']); ?>".getBytes()),
+                new MockMultipartFile("photo", "shell.php.jpg", "image/jpeg", TestImages.jpg(10, 10)),
+                new MockMultipartFile("photo", "renamed.png", "image/png", "MZ this is really an exe".getBytes()),
+        };
+        for (MockMultipartFile attack : attacks) {
+            mvc.perform(multipart("/rider/parcels/101/status").file(attack).param("status", "DELIVERED")
+                            .with(rider()).with(csrf()))
+                    .andExpect(redirectedUrl("/rider/parcels/101"))
+                    .andExpect(flash().attributeExists("error"));
+        }
+        assertThat(statusOf(101)).isEqualTo("OUT_FOR_DELIVERY");
+        assertThat(proofCount(101)).isZero();
+        assertThat(uploadedFileCount()).isEqualTo(before);
+    }
+
+    @Test
+    void failedSaveAfterPhotoStoredDeletesTheFileAndKeepsTheOldStatus() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+        long before = uploadedFileCount();
+        doThrow(new DataAccessResourceFailureException("simulated database failure"))
+                .when(proofRepository).saveAndFlush(any(DeliveryProof.class));
+
+        mvc.perform(multipart("/rider/parcels/101/status").file(doorPhoto()).param("status", "DELIVERED")
+                        .with(rider()).with(csrf()))
+                .andExpect(status().is5xxServerError());
+
+        assertThat(statusOf(101)).isEqualTo("OUT_FOR_DELIVERY");
+        assertThat(historyCount(101, "DELIVERED")).isZero();
+        assertThat(uploadedFileCount()).isEqualTo(before);
+    }
+
+    @Test
+    void storageFailureOnDeliveredShowsGenericErrorAndKeepsTheOldStatus() throws Exception {
+        assign(101, riderId);
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+        doThrow(new FileStorageException("disk full", null)).when(fileStorage).storeProofPhoto(any());
+
+        mvc.perform(multipart("/rider/parcels/101/status").file(doorPhoto()).param("status", "DELIVERED")
+                        .with(rider()).with(csrf()))
+                .andExpect(flash().attribute("error", "The photo could not be saved. Please try again later."));
+        assertThat(statusOf(101)).isEqualTo("OUT_FOR_DELIVERY");
+    }
+
+    @Test
+    void photoSentWithAnotherStatusIsIgnored() throws Exception {
+        assign(101, riderId);
+        long before = uploadedFileCount();
+
+        mvc.perform(multipart("/rider/parcels/101/status").file(doorPhoto()).param("status", "OUT_FOR_DELIVERY")
+                        .with(rider()).with(csrf()))
+                .andExpect(flash().attribute("success", "Status changed to Out for Delivery."));
+
+        assertThat(proofCount(101)).isZero();
+        assertThat(uploadedFileCount()).isEqualTo(before);
+    }
+
+    @Test
+    void riderPageOffersThePhotoFieldOnlyWhenDeliveredIsANextStep() throws Exception {
+        assign(101, riderId);
+        String assigned = mvc.perform(get("/rider/parcels/101").with(rider()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(assigned).doesNotContain("data-photo-section");
+
+        riderSets(101, "OUT_FOR_DELIVERY", null);
+        String out = mvc.perform(get("/rider/parcels/101").with(rider()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(out).contains("enctype=\"multipart/form-data\" data-delivery-form")
+                .contains("data-photo-section").contains("data-photo-remove").contains("/js/proof-photo.js");
     }
 }

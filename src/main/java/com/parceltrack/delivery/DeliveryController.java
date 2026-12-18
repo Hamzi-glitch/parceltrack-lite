@@ -50,13 +50,19 @@ public class DeliveryController {
     public String updateStatus(@PathVariable Long parcelId,
                                @RequestParam("status") String status,
                                @RequestParam(value = "remarks", required = false) String remarks,
+                               @RequestParam(value = "photo", required = false) MultipartFile photo,
                                Authentication auth,
                                RedirectAttributes redirect) {
         try {
-            DeliveryStatus updated = deliveryService.updateStatus(parcelId, status, remarks, auth.getName());
-            redirect.addFlashAttribute("success", "Status changed to " + updated.getLabel() + ".");
+            DeliveryStatus updated = deliveryService.updateStatus(parcelId, status, remarks, photo, auth.getName());
+            redirect.addFlashAttribute("success", updated == DeliveryStatus.DELIVERED
+                    ? "Marked as Delivered. Proof-of-delivery photo saved."
+                    : "Status changed to " + updated.getLabel() + ".");
         } catch (DeliveryRuleException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+        } catch (FileStorageException e) {
+            log.error("Proof upload storage failure for parcel {}", parcelId, e);
+            redirect.addFlashAttribute("error", "The photo could not be saved. Please try again later.");
         }
         return "redirect:/rider/parcels/" + parcelId;
     }

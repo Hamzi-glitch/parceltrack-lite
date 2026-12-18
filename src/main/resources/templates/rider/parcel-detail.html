@@ -31,10 +31,11 @@
             <div class="card mb-4" th:unless="${#sets.isEmpty(detail.allowedNextStatuses)}">
                 <div class="card-body">
                     <h2 class="h5">Update status</h2>
-                    <form th:action="@{/rider/parcels/{id}/status(id=${p.id})}" method="post">
+                    <form th:action="@{/rider/parcels/{id}/status(id=${p.id})}" method="post"
+                          enctype="multipart/form-data" data-delivery-form>
                         <div class="mb-3">
                             <label for="status" class="form-label">New status</label>
-                            <select id="status" name="status" class="form-select" required>
+                            <select id="status" name="status" class="form-select" required data-status-select>
                                 <option th:each="s : ${detail.allowedNextStatuses}" th:value="${s.name()}"
                                         th:text="${s.label}">Status</option>
                             </select>
@@ -43,7 +44,24 @@
                             <label for="remarks" class="form-label">Remarks <span class="text-muted small">(required if Failed)</span></label>
                             <input id="remarks" name="remarks" class="form-control" maxlength="255">
                         </div>
-                        <button type="submit" class="btn btn-primary">Save status</button>
+                        <!-- Delivered needs a photo in this same form: status and photo are saved together.
+                             Until the Rider confirms, the photo is only in the browser and can be removed. -->
+                        <div class="mb-3" th:if="${detail.canMarkDelivered()}" data-photo-section>
+                            <label for="photo" class="form-label">Proof-of-delivery photo <span class="text-muted small">(required for Delivered)</span></label>
+                            <input type="file" id="photo" name="photo" class="form-control"
+                                   accept=".jpg,.jpeg,.png,image/jpeg,image/png" aria-describedby="photoHelp" data-photo-input>
+                            <div id="photoHelp" class="form-text">One JPG or PNG photo, up to 2 MB. You can remove it and choose another until you confirm.</div>
+                            <div class="text-danger small mt-1" role="alert" hidden data-photo-error></div>
+                            <div class="pt-photo-preview mt-2" hidden data-photo-preview>
+                                <img alt="Selected photo preview" data-photo-img>
+                                <div class="small text-muted mt-1" data-photo-info></div>
+                                <button type="button" class="btn btn-outline-danger btn-sm mt-2" data-photo-remove>Remove photo</button>
+                            </div>
+                            <p class="small fw-semibold mt-2 mb-0" hidden data-final-note>
+                                After you confirm, the photo is saved with the delivery and cannot be changed or removed.
+                            </p>
+                        </div>
+                        <button type="submit" class="btn btn-primary" data-submit>Save status</button>
                     </form>
                 </div>
             </div>
@@ -51,9 +69,20 @@
             <div class="card mb-4" th:if="${detail.canUploadProof}">
                 <div class="card-body">
                     <h2 class="h5">Proof of delivery</h2>
-                    <p class="small text-muted">One JPG or PNG photo, up to 2 MB.</p>
+                    <!-- Only for parcels marked Delivered before the photo became part of that step. -->
+                    <p class="small text-muted">This parcel was delivered without a photo. One JPG or PNG photo, up to 2 MB.</p>
                     <form th:action="@{/rider/parcels/{id}/proof(id=${p.id})}" method="post" enctype="multipart/form-data">
-                        <input type="file" name="photo" class="form-control mb-3" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                        <div class="mb-3" data-photo-section data-always-required>
+                            <label for="legacyPhoto" class="visually-hidden">Proof-of-delivery photo</label>
+                            <input type="file" id="legacyPhoto" name="photo" class="form-control"
+                                   accept=".jpg,.jpeg,.png,image/jpeg,image/png" required data-photo-input>
+                            <div class="text-danger small mt-1" role="alert" hidden data-photo-error></div>
+                            <div class="pt-photo-preview mt-2" hidden data-photo-preview>
+                                <img alt="Selected photo preview" data-photo-img>
+                                <div class="small text-muted mt-1" data-photo-info></div>
+                                <button type="button" class="btn btn-outline-danger btn-sm mt-2" data-photo-remove>Remove photo</button>
+                            </div>
+                        </div>
                         <button type="submit" class="btn btn-primary">Upload photo</button>
                     </form>
                 </div>
@@ -85,6 +114,7 @@
         </div>
     </div>
 </main>
+<script th:src="@{/js/proof-photo.js}"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>
