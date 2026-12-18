@@ -119,11 +119,11 @@ class LayoutIntegrationTest {
         assertThat(home).doesNotContain("nav-link active").doesNotContain("aria-current");
     }
 
-    /** Sellers don't get the "Track a parcel" tab; Riders, Admins and visitors still do. */
+    /** Every role, and visitors, get the "Track a parcel" tab. */
     @Test
-    void trackTabHiddenForSellerOnly() throws Exception {
+    void trackTabShownForEveryone() throws Exception {
         String seller = body(mvc.perform(get("/seller/parcels").with(seller())));
-        assertThat(seller).doesNotContain("href=\"/track\"").contains("My parcels");
+        assertThat(seller).contains("href=\"/track\"");
         assertThat(seller).containsPattern("class=\"nav-link active\" href=\"/seller/parcels\"");
 
         assertThat(body(mvc.perform(get("/rider/parcels").with(rider())))).contains("href=\"/track\"");
@@ -131,10 +131,10 @@ class LayoutIntegrationTest {
         assertThat(body(mvc.perform(get("/")))).contains("href=\"/track\"");
     }
 
-    /** The page itself stays public: hiding the tab is not an access rule. */
     @Test
-    void sellerCanStillOpenTrackingPage() throws Exception {
-        body(mvc.perform(get("/track").with(seller())));
+    void sellerCanOpenTrackingPage() throws Exception {
+        String track = body(mvc.perform(get("/track").with(seller())));
+        assertThat(track).containsPattern("class=\"nav-link active\" href=\"/track\"");
     }
 
     @Test
