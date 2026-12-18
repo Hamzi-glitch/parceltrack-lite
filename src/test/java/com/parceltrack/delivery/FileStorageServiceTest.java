@@ -95,7 +95,7 @@ class FileStorageServiceTest {
         FileStorageService small = new FileStorageService(uploadDir.toString(), 100);
         assertThatThrownBy(() -> small.storeProofPhoto(file("big.png", "image/png", TestImages.png(50, 50))))
                 .isInstanceOf(DeliveryRuleException.class)
-                .hasMessageContaining("MB or smaller");
+                .hasMessage("The photo is too large: the limit is 1 KB. Please choose a smaller photo.");
     }
 
     @Test

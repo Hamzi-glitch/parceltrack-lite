@@ -38,7 +38,7 @@ class ProofUploadTooLargeFilter extends OncePerRequestFilter {
     static final String TOO_LARGE_VALUE = "too-large";
 
     private static final Logger log = LoggerFactory.getLogger(ProofUploadTooLargeFilter.class);
-    private static final Pattern PROOF_URL = Pattern.compile("^/rider/parcels/(\\d{1,18})/proof$");
+    private static final Pattern PROOF_URL = Pattern.compile("^/rider/parcels/(\\d{1,18})/(?:proof|status)$");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

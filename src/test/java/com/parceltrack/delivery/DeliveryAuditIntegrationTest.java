@@ -103,8 +103,11 @@ class DeliveryAuditIntegrationTest {
                 .andExpect(redirectedUrl("/admin/parcels"));
     }
 
+    /** Delivered always goes with a proof photo, as the Rider's form sends it. */
     private void riderSets(long parcelId, String newStatus) throws Exception {
-        mvc.perform(post("/rider/parcels/{id}/status", parcelId).param("status", newStatus)
+        mvc.perform(multipart("/rider/parcels/{id}/status", parcelId)
+                        .file(new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(20, 20)))
+                        .param("status", newStatus)
                         .with(rider()).with(csrf()))
                 .andExpect(redirectedUrl("/rider/parcels/" + parcelId));
     }
@@ -131,7 +134,8 @@ class DeliveryAuditIntegrationTest {
         riderSets(101, "OUT_FOR_DELIVERY");
         riderSets(101, "DELIVERED");
 
-        assertThat(eventTypes()).containsExactly("PARCEL_ASSIGNED", "DELIVERY_STATUS_CHANGED", "DELIVERY_STATUS_CHANGED");
+        assertThat(eventTypes()).containsExactly("PARCEL_ASSIGNED", "DELIVERY_STATUS_CHANGED",
+                "DELIVERY_STATUS_CHANGED", "PROOF_UPLOADED");
         assertThat(((Number) auditRows().get(2).get("user_id")).longValue()).isEqualTo(riderId);
     }
 
@@ -176,19 +180,18 @@ class DeliveryAuditIntegrationTest {
     void proofUploadRejectionUploadAndViewingAreAudited() throws Exception {
         assign(101, riderId);
         riderSets(101, "OUT_FOR_DELIVERY");
-        riderSets(101, "DELIVERED");
 
-        mvc.perform(multipart("/rider/parcels/101/proof")
+        // A refused photo leaves the parcel Out for Delivery; it is audited as a possible attack.
+        mvc.perform(multipart("/rider/parcels/101/status")
                         .file(new MockMultipartFile("photo", "shell.php", "application/x-php", "<?php ?>".getBytes()))
+                        .param("status", "DELIVERED")
                         .with(rider()).with(csrf()))
                 .andExpect(redirectedUrl("/rider/parcels/101"));
-        mvc.perform(multipart("/rider/parcels/101/proof")
-                        .file(new MockMultipartFile("photo", "door.png", "image/png", TestImages.png(20, 20)))
-                        .with(rider()).with(csrf()))
-                .andExpect(redirectedUrl("/rider/parcels/101"));
+        riderSets(101, "DELIVERED");
         mvc.perform(get("/admin/parcels/101/proof").with(admin())).andExpect(status().isOk());
 
-        assertThat(eventTypes()).endsWith("PROOF_UPLOAD_REJECTED", "PROOF_UPLOADED", "PROOF_VIEWED");
+        assertThat(eventTypes()).endsWith("PROOF_UPLOAD_REJECTED", "DELIVERY_STATUS_CHANGED", "PROOF_UPLOADED",
+                "PROOF_VIEWED");
         List<Map<String, Object>> rows = auditRows();
         Map<String, Object> viewed = rows.get(rows.size() - 1);
         assertThat(((Number) viewed.get("user_id")).longValue()).isEqualTo(adminId);

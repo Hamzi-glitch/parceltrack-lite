@@ -227,3 +227,17 @@ html[data-bs-theme=dark] .text-danger { color: #f87171 !important; }
 input::-ms-reveal,
 input::-ms-clear { display: none; }
 .pw-mark { display: inline-block; width: 1.2em; }
+
+/* ------------------------------------------------- proof photo preview */
+.pt-photo-preview {
+    padding: .75rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .75rem;
+}
+.pt-photo-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    border-radius: .5rem;
+    object-fit: contain;
+}

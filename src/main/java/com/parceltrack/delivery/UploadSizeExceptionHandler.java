@@ -24,9 +24,9 @@ import java.util.regex.Pattern;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class UploadSizeExceptionHandler {
 
-    static final String TOO_LARGE_MESSAGE = "The photo is too large. Please upload a smaller JPG or PNG.";
+    static final String TOO_LARGE_MESSAGE = "The photo is too large: the limit is 2 MB. Please choose a smaller photo.";
 
-    private static final Pattern PROOF_URL = Pattern.compile("^/rider/parcels/(\\d{1,18})/proof$");
+    private static final Pattern PROOF_URL = Pattern.compile("^/rider/parcels/(\\d{1,18})/(?:proof|status)$");
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public String tooLarge(HttpServletRequest request, HttpServletResponse response) {

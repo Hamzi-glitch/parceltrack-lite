@@ -13,6 +13,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
@@ -46,6 +48,10 @@ public class DeliveryService {
                                Set<DeliveryStatus> allowedNextStatuses,
                                boolean hasProof,
                                boolean canUploadProof) {
+        /** True when Delivered is one of the next steps, so the page offers the photo field. */
+        public boolean canMarkDelivered() {
+            return allowedNextStatuses.contains(DeliveryStatus.DELIVERED);
+        }
     }
 
     public record ProofFile(Path path, String contentType) {
@@ -113,12 +119,17 @@ public class DeliveryService {
     /**
      * Changes the parcel's status and writes the history row in ONE transaction: if either
      * fails, both are rolled back, so status and history can never disagree.
+     *
+     * Delivered needs a proof-of-delivery photo in the same request: the photo, the status and
+     * the history row are saved together or not at all. Until the Rider submits, the photo is only
+     * in their browser and can be removed; once saved it cannot be replaced.
      */
     @PreAuthorize("hasRole('RIDER')")
     // READ_COMMITTED: after waiting for the parcel lock, the assignment and status reads must see
     // what the other transaction committed, not a snapshot from before the wait.
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public DeliveryStatus updateStatus(Long parcelId, String requestedStatus, String remarks, String riderEmail) {
+    public DeliveryStatus updateStatus(Long parcelId, String requestedStatus, String remarks,
+                                       MultipartFile photo, String riderEmail) {
         User rider = currentUsers.require(riderEmail, Role.RIDER);
         if (parcelId != null) {
             // One change at a time per parcel: a double click or two tabs must not both pass the
@@ -137,17 +148,71 @@ public class DeliveryService {
         if (next == DeliveryStatus.FAILED && cleanRemarks == null) {
             throw new DeliveryRuleException("Please give a reason when a delivery fails.");
         }
+        // A photo sent with any other status is ignored and never stored.
+        boolean hasPhoto = photo != null && !photo.isEmpty();
+
+        String storedFilename = null;
+        if (next == DeliveryStatus.DELIVERED) {
+            if (!hasPhoto) {
+                throw new DeliveryRuleException("Please attach a proof-of-delivery photo to mark the parcel Delivered.");
+            }
+            if (proofs.existsByParcelId(parcelId)) {
+                throw new DeliveryRuleException("A proof-of-delivery photo has already been uploaded.");
+            }
+            storedFilename = storeProofOrAuditRejection(photo, parcelId, rider);
+        }
 
         parcels.updateStatus(parcelId, next);
         history.save(new DeliveryHistory(parcelId, next, rider.getId(), cleanRemarks));
+        if (storedFilename != null) {
+            try {
+                proofs.saveAndFlush(new DeliveryProof(parcelId, rider.getId(), storedFilename));
+            } catch (DataIntegrityViolationException e) {
+                throw new DeliveryRuleException("A proof-of-delivery photo has already been uploaded.");
+            }
+        }
         audit.record(rider.getId(), AuditEvent.DELIVERY_STATUS_CHANGED, AuditService.TARGET_PARCEL, parcelId);
+        if (storedFilename != null) {
+            audit.record(rider.getId(), AuditEvent.PROOF_UPLOADED, AuditService.TARGET_PARCEL, parcelId);
+        }
 
         // IDs only: never log recipient names, phones or addresses.
         log.info("Parcel {} status {} -> {} by rider {}", parcelId, parcel.status(), next, rider.getId());
         return next;
     }
 
-    /** One JPG/PNG proof per parcel, only after the parcel is Delivered. */
+    /**
+     * Saves the photo file and arranges for it to be deleted again if this transaction does not
+     * commit, so a failed delivery update never leaves an orphan file behind.
+     * A refused file (wrong type, too large, not a real image) is audited as a possible attack;
+     * the audit row is written after this transaction ends because the parcel row is locked.
+     */
+    private String storeProofOrAuditRejection(MultipartFile photo, Long parcelId, User rider) {
+        String storedFilename;
+        try {
+            storedFilename = fileStorage.storeProofPhoto(photo);
+        } catch (DeliveryRuleException e) {
+            audit.recordRejectedAfterTransaction(rider.getId(), AuditEvent.PROOF_UPLOAD_REJECTED,
+                    AuditService.TARGET_PARCEL, parcelId);
+            throw e;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != STATUS_COMMITTED) {
+                        fileStorage.deleteQuietly(storedFilename);
+                    }
+                }
+            });
+        }
+        return storedFilename;
+    }
+
+    /**
+     * One JPG/PNG proof per parcel, for a parcel already Delivered without one. New deliveries
+     * attach the photo in {@link #updateStatus}; this only covers parcels delivered before that.
+     */
     @PreAuthorize("hasRole('RIDER')")
     @Transactional
     public void uploadProof(Long parcelId, MultipartFile photo, String riderEmail) {
