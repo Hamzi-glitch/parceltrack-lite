@@ -24,6 +24,7 @@ class LayoutIntegrationTest {
 
     private static final String ADMIN = "admin@parceltrack.local";
     private static final String RIDER = "rider@parceltrack.local";
+    private static final String SELLER = "seller@parceltrack.local";
 
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
@@ -35,7 +36,7 @@ class LayoutIntegrationTest {
     void tearDown() { setPasswordRequirement(true); }
 
     private void setPasswordRequirement(boolean required) {
-        for (String email : new String[] {ADMIN, RIDER}) {
+        for (String email : new String[] {ADMIN, RIDER, SELLER}) {
             users.findByEmailIgnoreCase(email).ifPresent(u -> {
                 u.setMustChangePassword(required);
                 users.save(u);
@@ -45,6 +46,7 @@ class LayoutIntegrationTest {
 
     private static RequestPostProcessor admin() { return user(ADMIN).roles("ADMIN"); }
     private static RequestPostProcessor rider() { return user(RIDER).roles("RIDER"); }
+    private static RequestPostProcessor seller() { return user(SELLER).roles("SELLER"); }
 
     private static String body(ResultActions result) throws Exception {
         return result.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -95,6 +97,44 @@ class LayoutIntegrationTest {
     void dashboardCountsUseStatusColours() throws Exception {
         String html = body(mvc.perform(get("/admin/dashboard").with(admin())));
         assertThat(html).contains("status-text-DELIVERED").contains("status-text-FAILED");
+    }
+
+    /** The tab for the page you are on is marked active (and aria-current), and only that one. */
+    @Test
+    void headerHighlightsTheCurrentTab() throws Exception {
+        String dashboard = body(mvc.perform(get("/admin/dashboard").with(admin())));
+        assertThat(dashboard).containsPattern(
+                "class=\"nav-link active\" href=\"/admin/dashboard\" aria-current=\"page\"");
+        assertThat(dashboard).containsPattern("class=\"nav-link\" href=\"/admin/parcels\"");
+        assertThat(dashboard).containsPattern("class=\"nav-link\" href=\"/track\"");
+
+        String assign = body(mvc.perform(get("/admin/parcels").with(admin())));
+        assertThat(assign).containsPattern("class=\"nav-link active\" href=\"/admin/parcels\"");
+        assertThat(assign).containsPattern("class=\"nav-link\" href=\"/admin/dashboard\"");
+
+        String track = body(mvc.perform(get("/track")));
+        assertThat(track).containsPattern("class=\"nav-link active\" href=\"/track\"");
+
+        String home = body(mvc.perform(get("/")));
+        assertThat(home).doesNotContain("nav-link active").doesNotContain("aria-current");
+    }
+
+    /** Sellers don't get the "Track a parcel" tab; Riders, Admins and visitors still do. */
+    @Test
+    void trackTabHiddenForSellerOnly() throws Exception {
+        String seller = body(mvc.perform(get("/seller/parcels").with(seller())));
+        assertThat(seller).doesNotContain("href=\"/track\"").contains("My parcels");
+        assertThat(seller).containsPattern("class=\"nav-link active\" href=\"/seller/parcels\"");
+
+        assertThat(body(mvc.perform(get("/rider/parcels").with(rider())))).contains("href=\"/track\"");
+        assertThat(body(mvc.perform(get("/admin/dashboard").with(admin())))).contains("href=\"/track\"");
+        assertThat(body(mvc.perform(get("/")))).contains("href=\"/track\"");
+    }
+
+    /** The page itself stays public: hiding the tab is not an access rule. */
+    @Test
+    void sellerCanStillOpenTrackingPage() throws Exception {
+        body(mvc.perform(get("/track").with(seller())));
     }
 
     @Test

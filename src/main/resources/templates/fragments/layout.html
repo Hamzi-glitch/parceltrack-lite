@@ -31,12 +31,13 @@
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" th:href="@{/track}">Track a parcel</a></li>
+                <!-- Sellers reach their parcels from "My parcels"; /track itself stays open to everyone. -->
+                <li class="nav-item" sec:authorize="!hasRole('SELLER')"><a class="nav-link" th:href="@{/track}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/track')} ? 'active'" th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/track')} ? 'page' : null">Track a parcel</a></li>
                 <!-- Hidden links are convenience only; the server must still check every request. -->
-                <li class="nav-item" sec:authorize="hasRole('SELLER')"><a class="nav-link" th:href="@{/seller/parcels}">My parcels</a></li>
-                <li class="nav-item" sec:authorize="hasRole('RIDER')"><a class="nav-link" th:href="@{/rider/parcels}">My deliveries</a></li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/dashboard}">Dashboard</a></li>
-                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/parcels}">Assign parcels</a></li>
+                <li class="nav-item" sec:authorize="hasRole('SELLER')"><a class="nav-link" th:href="@{/seller/parcels}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/seller/')} ? 'active'" th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/seller/')} ? 'page' : null">My parcels</a></li>
+                <li class="nav-item" sec:authorize="hasRole('RIDER')"><a class="nav-link" th:href="@{/rider/parcels}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/rider/')} ? 'active'" th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/rider/')} ? 'page' : null">My deliveries</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/dashboard}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/admin/dashboard')} ? 'active'" th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/dashboard')} ? 'page' : null">Dashboard</a></li>
+                <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link" th:href="@{/admin/parcels}" th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/admin/parcels')} ? 'active'" th:attr="aria-current=${currentPath != null and #strings.startsWith(currentPath, '/admin/parcels')} ? 'page' : null">Assign parcels</a></li>
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
                 <button type="button" class="btn pt-theme-toggle" data-theme-toggle
