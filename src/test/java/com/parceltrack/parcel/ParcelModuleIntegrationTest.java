@@ -43,7 +43,7 @@ class ParcelModuleIntegrationTest {
     private static final String RIDER = "rider@parceltrack.local";
 
     private static final String NAME = "Test Recipient";
-    private static final String PHONE = "0123456789";
+    private static final String PHONE = "123456789";
     private static final String ADDRESS = "1 Test Street, Test Town";
     private static final String WEIGHT = "1.50";
 
@@ -105,7 +105,7 @@ class ParcelModuleIntegrationTest {
     }
 
     private Map<String, Object> onlyParcelOf(long ownerId) {
-        return jdbc.queryForMap("select id, tracking_number, current_status from parcels where seller_id = ?", ownerId);
+        return jdbc.queryForMap("select id, tracking_number, current_status, recipient_phone from parcels where seller_id = ?", ownerId);
     }
 
     private String body(ResultActions result) throws Exception {
@@ -124,6 +124,8 @@ class ParcelModuleIntegrationTest {
         assertThat((String) row.get("tracking_number"))
                 .matches("^PT-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$");
         assertThat(row.get("current_status")).isEqualTo("REGISTERED");
+        // The Seller types only the part after +60; it is stored as a full +60 number.
+        assertThat(row.get("recipient_phone")).isEqualTo("+60" + PHONE);
 
         Long parcelId = ((Number) row.get("id")).longValue();
         assertThat(jdbc.queryForObject(
@@ -144,6 +146,8 @@ class ParcelModuleIntegrationTest {
                 Arguments.of("blank name", "  ", PHONE, ADDRESS, WEIGHT),
                 Arguments.of("letters in phone", NAME, "abcdefghij", ADDRESS, WEIGHT),
                 Arguments.of("phone too short", NAME, "12345", ADDRESS, WEIGHT),
+                Arguments.of("phone not starting with 1", NAME, "923456789", ADDRESS, WEIGHT),
+                Arguments.of("phone with its own country code", NAME, "+60123456789", ADDRESS, WEIGHT),
                 Arguments.of("negative weight", NAME, PHONE, ADDRESS, "-5"),
                 Arguments.of("zero weight", NAME, PHONE, ADDRESS, "0"),
                 Arguments.of("non-numeric weight", NAME, PHONE, ADDRESS, "heavy"),
@@ -264,7 +268,7 @@ class ParcelModuleIntegrationTest {
 
     @Test
     void publicTrackingBadgeCarriesStatusClass() throws Exception {
-        register(seller(), "Badge Recipient", "0198765432", "1 Badge Lane", WEIGHT);
+        register(seller(), "Badge Recipient", "198765432", "1 Badge Lane", WEIGHT);
         String trackingNumber = (String) onlyParcelOf(sellerId).get("tracking_number");
 
         String html = body(mvc.perform(get("/track").param("number", trackingNumber))
@@ -275,7 +279,7 @@ class ParcelModuleIntegrationTest {
 
     @Test
     void publicTrackingShowsStatusHistoryButNeverRecipientDetails() throws Exception {
-        register(seller(), "Hidden Recipient", "0198765432", "99 Secret Lane", WEIGHT);
+        register(seller(), "Hidden Recipient", "198765432", "99 Secret Lane", WEIGHT);
         String trackingNumber = (String) onlyParcelOf(sellerId).get("tracking_number");
 
         // No login: no .with(user(...)) here.
@@ -284,7 +288,7 @@ class ParcelModuleIntegrationTest {
 
         assertThat(html).contains(trackingNumber).contains("Registered");
         assertThat(html).doesNotContain("Hidden Recipient")
-                .doesNotContain("0198765432")
+                .doesNotContain("198765432")
                 .doesNotContain("99 Secret Lane");
     }
 

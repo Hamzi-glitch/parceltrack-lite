@@ -12,7 +12,7 @@ test('Seller registers, Admin assigns, and Rider updates a parcel', async ({ pag
   await loginAs(page, DEMO_ACCOUNTS.seller);
   await page.goto('/seller/parcels/new');
   await page.getByLabel('Recipient name').fill('Demo Recipient');
-  await page.getByLabel('Recipient phone').fill('0123456789');
+  await page.getByLabel('Recipient phone').fill('123456789');
   await page.getByLabel('Recipient address').fill('Week 3 demo address');
   await page.getByLabel('Weight (kg)').fill('1.50');
   await page.getByRole('button', { name: 'Register parcel' }).click();

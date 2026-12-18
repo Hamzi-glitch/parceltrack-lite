@@ -25,10 +25,13 @@ public class ParcelForm {
     @Pattern(regexp = NO_CONTROL_CHARS, message = "Recipient name contains invalid characters.")
     private String recipientName = "";
 
-    /** Digits only, with an optional leading +, 9 to 15 digits (for example 0123456789 or +60123456789). */
+    /**
+     * The Malaysian mobile number AFTER the fixed +60 shown on the form: it starts with 1 and has
+     * 9 or 10 digits (for example 123456789). {@link ParcelService} stores it as +60123456789.
+     */
     @NotBlank(message = "Phone number is required.")
-    @Pattern(regexp = "^\\+?[0-9]{9,15}$",
-            message = "Phone number must be 9 to 15 digits, with an optional leading +.")
+    @Pattern(regexp = "^1[0-9]{8,9}$",
+            message = "Enter the number after +60: it must start with 1 and be 9 or 10 digits (for example 123456789).")
     private String recipientPhone = "";
 
     @NotBlank(message = "Address is required.")
